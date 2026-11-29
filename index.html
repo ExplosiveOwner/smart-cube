@@ -925,7 +925,7 @@
         <div class="msg">Plan the white cross, then do it. The app compares your moves with the shortest possible cross.</div>
         <div class="opts">
           <label class="chk"><input type="checkbox" id="xInsp" checked> 15 s to plan (inspection)</label>
-          <span>Hold any way you like — the white cross is detected from the cube itself.</span>
+          <span>Apply the scramble with <b>white on top, green in front</b> (like every scramble). Then solve the cross holding the cube any way you like — it is detected from the cube itself.</span>
         </div>
         <div class="scr-alg" id="xAlg" style="margin-top:8px">–</div>
         <div id="xSetup">
@@ -2688,8 +2688,10 @@ const xtrk = new Tracker('x');
 const xc = { phase: 'off', scramble: '', target: null, busy: false, t0: 0, inspT0: 0, raf: 0, turns: 0, optimal: [] };
 const xStats = { n: 0, moves: 0, optimal: 0, time: 0 };
 try { Object.assign(xStats, JSON.parse(localStorage.getItem('micube.cross.v1') || '{}')); } catch (e) { /* ignore */ }
+// Scrambles are always applied with white on top and green in front, so the scramble steps use those names.
+// The shortest cross is shown for the grip chosen in the Algorithms tab (yellow on top = after a z2 turn).
 const xView = m => trainOpts.top === 'yellow' ? flipMove(m) : m;
-xtrk.view = xView;
+xtrk.view = m => m;
 
 async function crossNew() {
   if (!solver.ready) return;
@@ -2756,7 +2758,7 @@ function crossOnState() {
       const best = xc.turns <= opt;
       if (best) { sfx.good(); awardBadge('cross_opt'); } else sfx.ding();
       $('xResult').classList.remove('hidden');
-      $('xResult').innerHTML = `<b>Your cross:</b> ${xc.turns} turns in ${fmt(t)}${best ? ' — optimal! 🎯' : ''}\n<b>Shortest possible:</b> ${opt} moves: ${xc.optimal.map(xView).join(' ') || '(already solved)'}`;
+      $('xResult').innerHTML = `<b>Your cross:</b> ${xc.turns} turns in ${fmt(t)}${best ? ' — optimal! 🎯' : ''}\n<b>Shortest possible:</b> ${opt} moves: ${xc.optimal.length ? (trainOpts.top === 'yellow' ? '(turn the cube over: z2) ' : '') + xc.optimal.map(xView).join(' ') : '(already solved)'}`;
       crossRender(best ? 'Perfect — the shortest possible cross!' : `${xc.turns - opt} turn${xc.turns - opt === 1 ? '' : 's'} more than the shortest cross. Press “New cross scramble” for another.`);
     }
   }
