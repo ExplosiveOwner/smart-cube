@@ -236,7 +236,8 @@ create unique index if not exists profiles_username_lower_idx on public.profiles
 -- Avatars: only the emojis offered in the app.
 alter table public.profiles drop constraint if exists profiles_avatar_allowed;
 alter table public.profiles add constraint profiles_avatar_allowed check (avatar = any (array[
-  '🧊','🟥','🟧','🟨','🟩','🟦','⬜','🐟','🦊','🐼','🐸','🐙','🦄','🐉','🚀','⚡','🔥','🌈','👑','🎯','🧠','🤖','👾','😎'
+  '🧊','🟥','🟧','🟨','🟩','🟦','⬜','🐟','🦊','🐼','🐸','🐙','🦄','🐉','🚀','⚡','🔥','🌈','👑','🎯','🧠','🤖','👾','😎',
+  '🐣','🦖','🦁','🦅','🧙','🥷','💎','🌟'   -- unlocked by level in the app
 ]::text[])) not valid;
 
 -- Badges: only known badges, and the ones the server can check are verified.

@@ -372,6 +372,38 @@
   .lobby-card h3 { margin: 0; }
   details.msg summary { cursor: pointer; color: var(--muted); }
   #battery { color: var(--muted); }
+  /* game look */
+  .lvl-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 11px 5px 8px; font-weight: 800;
+    background: linear-gradient(135deg, color-mix(in srgb, #f2a600 22%, var(--panel2)), var(--panel2)); border: 1px solid color-mix(in srgb, #f2a600 45%, var(--line)); }
+  .lvl-star { font-size: 15px; }
+  .lvl-mini { width: 42px; height: 6px; border-radius: 99px; background: var(--panel); overflow: hidden; display: inline-block; }
+  .lvl-mini span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f2a600, #ffd166); border-radius: 99px; transition: width .4s; }
+  #lvlChipStreak { font-size: 12px; }
+  .lvl-dlg { border: none; border-radius: 22px; padding: 26px 30px 22px; text-align: center; color: var(--text); min-width: 280px;
+    background: radial-gradient(circle at 50% 0%, color-mix(in srgb, #f2a600 30%, var(--panel)), var(--panel) 70%); box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+  .lvl-dlg::backdrop { background: rgba(5, 8, 16, .65); }
+  .lvl-burst { font-size: 54px; animation: lvlspin 1.2s ease-out; }
+  .lvl-up { font-weight: 900; letter-spacing: .14em; color: #f2a600; }
+  .lvl-big { font-size: 64px; font-weight: 900; line-height: 1.1; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lvl-reward { margin: 8px 0 16px; }
+  .lvl-av { font-size: 30px; }
+  @keyframes lvlspin { from { transform: scale(.2) rotate(-120deg); opacity: 0; } 70% { transform: scale(1.2) rotate(10deg); opacity: 1; } to { transform: none; } }
+  #avatarPick .av-locked { position: relative; opacity: .45; filter: grayscale(.8); }
+  #avatarPick .av-locked small { position: absolute; bottom: -2px; right: -2px; font-size: 9px; background: var(--panel); border-radius: 6px; padding: 0 2px; }
+  /* chunky game buttons: a solid bottom edge that presses in */
+  button.primary { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, #000), 0 8px 18px color-mix(in srgb, var(--accent) 30%, transparent); }
+  button.primary:hover:not(:disabled) { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 55%, #000), 0 10px 24px color-mix(in srgb, var(--accent) 45%, transparent); }
+  button.primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 55%, #000); }
+  /* progress bars with a moving shine */
+  #tab-journey .bar > div, #xCourse .bar > div { position: relative; overflow: hidden; }
+  #tab-journey .bar > div::after, #xCourse .bar > div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%);
+    transform: translateX(-100%); animation: shine 2.6s ease-in-out infinite; }
+  @keyframes shine { 60%, 100% { transform: translateX(100%); } }
+  .j-node.done .j-dot { box-shadow: 0 4px 0 #008a6c; }
+  .j-node.now .j-dot { animation: jpulse 1.6s ease-in-out infinite, jbob 2.4s ease-in-out infinite; }
+  @keyframes jbob { 50% { transform: translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { #tab-journey .bar > div::after, #xCourse .bar > div::after, .lvl-burst, .j-node.now .j-dot { animation: none; } }
+  @media (max-width: 700px) { .lvl-mini { display: none; } .lvl-chip { padding: 4px 8px; } }
   /* Journey map */
   .j-head { display: flex; gap: 14px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
   .j-level { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff;
@@ -559,6 +591,7 @@
     <button class="primary" id="btnConnect">Connect cube</button>
     <button class="link-btn" id="btnConnectAll" title="Shows every Bluetooth device — use this if your cube doesn't appear in the normal list">Cube not listed?</button>
     <button id="btnDisconnect" disabled>Disconnect</button>
+    <button class="lvl-chip" id="lvlChip" title="Your level — open the Journey"><span class="lvl-star">⭐</span><span id="lvlChipNum">1</span><span class="lvl-mini"><span id="lvlChipBar"></span></span><span id="lvlChipStreak"></span></button>
     <button class="acct-chip" id="btnAccount" title="Your account"><span id="acctAvatar">👤</span><span id="acctLabel">Sign in</span></button>
     <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">
       <svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
@@ -813,6 +846,7 @@
           <div class="j-title" id="jTitle">Level 1</div>
           <div class="bar"><div id="jXpBar"></div></div>
           <div class="msg" id="jXpText" style="margin:4px 0 0"></div>
+          <div class="msg" id="jReward" style="margin:2px 0 0"></div>
         </div>
       </div>
       <details class="j-parts"><summary>Where your XP comes from</summary><div id="jXpParts"></div>
@@ -1113,6 +1147,13 @@
     <button id="btnFeature">💡 Request a feature</button>
   </div>
 </footer>
+<dialog class="lvl-dlg" id="lvlDlg">
+  <div class="lvl-burst">⭐</div>
+  <div class="lvl-up">LEVEL UP!</div>
+  <div class="lvl-big" id="lvlDlgNum">2</div>
+  <div class="lvl-reward" id="lvlDlgReward"></div>
+  <button class="primary" id="lvlDlgOk">Keep going</button>
+</dialog>
 <dialog class="sheet" id="accountDlg">
   <div class="sheet-head"><h2 id="acctTitle">Your account</h2><button class="icon-btn" id="accountClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sheet-body">
@@ -2706,7 +2747,7 @@ function finishSolve(total) {
   else sfx.ding();
   saveSolves();
   cloudPush(solve);
-  jEvent('solve', { time: effTime(solve), daily: solve.daily });
+  jEvent('solve', { time: effTime(solve), daily: solve.daily, ao5: aoN(solves, 5) ?? Infinity });
   selectedId = solve.id;
   timer.phase = 'idle';
   $('timer').textContent = fmt(total);
@@ -5041,19 +5082,27 @@ const WORLDS = [
     { id: 'uperm', e: '↔️', t: 'The U-perm', d: 'Do a U-perm (either way) 3 times in one go in the trainer.', need: 3, ev: 'trainOk', ok: d => /^b-uperm/.test(d.id), xp: 75, go: () => goTrain('beg', 'b-uperm') },
     { id: 'recog', e: '🔍', t: 'Spot the pattern', d: 'Use Recognise mode (Algorithms → Beginner): scramble, solve, and finish the last layer with the algorithms it shows.', need: 1, ev: 'recogSolved', xp: 100, go: () => goRecog('beg') },
   ] },
-  { name: 'First timed solves', icon: '⏱️', desc: 'Put a clock on it.', nodes: [
+  { name: 'First timed solves', icon: '⏱️', desc: 'Put a clock on it — no rush, just finish.', nodes: [
     { id: 'timed1', e: '⏱️', t: 'On the clock', d: 'Do a timed solve in the Timer tab.', need: 1, ev: 'solve', xp: 50, go: () => setMode('timer') },
+    { id: 'sub300', e: '🐌', t: 'Under 5 minutes', d: 'A timed solve under 5:00.', need: 1, ev: 'solve', ok: solveUnder(300000), xp: 50, go: () => setMode('timer') },
     { id: 'timed5', e: '🖐️', t: 'Warming up', d: 'Do 5 timed solves.', need: 5, ev: 'solve', xp: 75, go: () => setMode('timer') },
-    { id: 'sub120', e: '🐢', t: 'Under 2 minutes', d: 'A timed solve under 2:00.', need: 1, ev: 'solve', ok: solveUnder(120000), xp: 100, go: () => setMode('timer') },
+    { id: 'sub180', e: '🐢', t: 'Under 3 minutes', d: 'A timed solve under 3:00.', need: 1, ev: 'solve', ok: solveUnder(180000), xp: 75, go: () => setMode('timer') },
     { id: 'daily', e: '📅', t: 'Daily challenge', d: 'Solve today\'s daily challenge scramble (Timer → Daily challenge).', need: 1, ev: 'solve', ok: d => !!d.daily, xp: 75, go: () => setMode('timer') },
+    { id: 'sub150', e: '🦔', t: 'Under 2:30', d: 'A timed solve under 2:30.', need: 1, ev: 'solve', ok: solveUnder(150000), xp: 100, go: () => setMode('timer') },
+    { id: 'sub120', e: '🐇', t: 'Under 2 minutes', d: 'A timed solve under 2:00.', need: 1, ev: 'solve', ok: solveUnder(120000), xp: 100, go: () => setMode('timer') },
   ] },
   { name: 'Cross planning', icon: '✚', desc: 'Plan the white cross before you turn — the first step to real speed.', nodes: COURSE.map((L, i) => ({
     id: 'x' + (i + 1), cross: i + 1, e: L.plan ? '🧠' : '✚', t: L.name, d: L.tip, need: COURSE_GOAL, xp: 50 + 15 * i, go: () => courseStart(i + 1) })) },
-  { name: 'Getting faster', icon: '🏃', desc: 'Faster solves and your first races.', nodes: [
-    { id: 'sub90', e: '🏃', t: 'Under 90 seconds', d: 'A timed solve under 1:30.', need: 1, ev: 'solve', ok: solveUnder(90000), xp: 100, go: () => setMode('timer') },
+  { name: 'Getting faster', icon: '🏃', desc: 'Small steps: every few seconds counts.', nodes: [
+    { id: 'ao5_120', e: '📊', t: 'Average under 2:00', d: 'An average of 5 (Timer, “ao5”) under 2:00 — consistent, not just lucky.', need: 1, ev: 'solve', ok: d => d.ao5 < 120000, xp: 100, go: () => setMode('timer') },
+    { id: 'sub105', e: '🏃', t: 'Under 1:45', d: 'A timed solve under 1:45.', need: 1, ev: 'solve', ok: solveUnder(105000), xp: 100, go: () => setMode('timer') },
     { id: 'bot', e: '🤖', t: 'Beat the bot', d: 'Win a round against the bot (1v1 → Practise alone).', need: 1, ev: 'vsWin', ok: d => d.bot, xp: 100, go: () => setMode('vs') },
+    { id: 'sub90', e: '🚲', t: 'Under 1:30', d: 'A timed solve under 1:30.', need: 1, ev: 'solve', ok: solveUnder(90000), xp: 125, go: () => setMode('timer') },
     { id: 'timed25', e: '📈', t: '25 solves', d: 'Do 25 more timed solves.', need: 25, ev: 'solve', xp: 150, go: () => setMode('timer') },
-    { id: 'sub60', e: '⏱️', t: 'Under a minute', d: 'A timed solve under 1:00.', need: 1, ev: 'solve', ok: solveUnder(60000), xp: 200, go: () => setMode('timer') },
+    { id: 'sub80', e: '🛴', t: 'Under 1:20', d: 'A timed solve under 1:20.', need: 1, ev: 'solve', ok: solveUnder(80000), xp: 125, go: () => setMode('timer') },
+    { id: 'ao5_90', e: '📊', t: 'Average under 1:30', d: 'An average of 5 under 1:30.', need: 1, ev: 'solve', ok: d => d.ao5 < 90000, xp: 150, go: () => setMode('timer') },
+    { id: 'sub70', e: '🛹', t: 'Under 1:10', d: 'A timed solve under 1:10.', need: 1, ev: 'solve', ok: solveUnder(70000), xp: 150, go: () => setMode('timer') },
+    { id: 'sub60', e: '⏱️', t: 'Under a minute', d: 'A timed solve under 1:00 — a big milestone!', need: 1, ev: 'solve', ok: solveUnder(60000), xp: 250, go: () => setMode('timer') },
   ] },
   { name: 'Speedcubing (CFOP)', icon: '🚀', desc: 'The method most speedcubers use.', nodes: [
     { id: 'cfopread', e: '📘', t: 'Study CFOP', d: 'Open all 6 CFOP steps in the Learn tab.', need: 6, ev: 'learnStep', distinct: true, ok: d => d.method === 'cfop' && 's' + d.step, xp: 75, go: () => goLearn('cfop') },
@@ -5061,18 +5110,33 @@ const WORLDS = [
     { id: 'oll2b', e: '🌟', t: 'OLL: yellow corners', d: 'Do all 7 corner cases (OLL 21–27) in one go at least once.', need: 7, ev: 'trainOk', distinct: true, ok: d => /^oll-2[1-7]$/.test(d.id) && d.id, xp: 150, go: () => goTrain('oll', 'oll-27') },
     { id: 'pll2', e: '🔄', t: '2-look PLL', d: 'Do the 2-look PLL cases in one go: an A-perm, Y, Ua, Ub, H and Z.', need: 6, ev: 'trainOk', distinct: true, ok: d => (['aa', 'ab'].includes(d.id) ? 'a' : ['y', 'ua', 'ub', 'h', 'z'].includes(d.id) && d.id), xp: 150, go: () => goTrain('pll', 'ua') },
     { id: 'recogcfop', e: '🔍', t: 'Recognise OLL & PLL', d: 'Finish 3 solves in Recognise mode (Algorithms → OLL or PLL).', need: 3, ev: 'recogSolved', xp: 100, go: () => goRecog('oll') },
-    { id: 'sub45', e: '⚡', t: 'Under 45 seconds', d: 'A timed solve under 45 s.', need: 1, ev: 'solve', ok: solveUnder(45000), xp: 250, go: () => setMode('timer') },
+    { id: 'sub55', e: '🏎️', t: 'Under 55 seconds', d: 'A timed solve under 55 s.', need: 1, ev: 'solve', ok: solveUnder(55000), xp: 150, go: () => setMode('timer') },
+    { id: 'ao5_60', e: '📊', t: 'Average under 1:00', d: 'An average of 5 under 1:00.', need: 1, ev: 'solve', ok: d => d.ao5 < 60000, xp: 200, go: () => setMode('timer') },
+    { id: 'sub50', e: '🏎️', t: 'Under 50 seconds', d: 'A timed solve under 50 s.', need: 1, ev: 'solve', ok: solveUnder(50000), xp: 175, go: () => setMode('timer') },
+    { id: 'sub45', e: '⚡', t: 'Under 45 seconds', d: 'A timed solve under 45 s.', need: 1, ev: 'solve', ok: solveUnder(45000), xp: 200, go: () => setMode('timer') },
+  ] },
+  { name: 'Speed run', icon: '⚡', desc: 'Grinding seconds off — this is where practice pays off.', nodes: [
+    { id: 'timed50', e: '📈', t: '50 solves', d: 'Do 50 more timed solves.', need: 50, ev: 'solve', xp: 200, go: () => setMode('timer') },
+    { id: 'sub40', e: '⚡', t: 'Under 40 seconds', d: 'A timed solve under 40 s.', need: 1, ev: 'solve', ok: solveUnder(40000), xp: 225, go: () => setMode('timer') },
+    { id: 'ao5_50', e: '📊', t: 'Average under 50 s', d: 'An average of 5 under 50 s.', need: 1, ev: 'solve', ok: d => d.ao5 < 50000, xp: 250, go: () => setMode('timer') },
+    { id: 'sub35', e: '🚀', t: 'Under 35 seconds', d: 'A timed solve under 35 s.', need: 1, ev: 'solve', ok: solveUnder(35000), xp: 250, go: () => setMode('timer') },
+    { id: 'ao5_40', e: '📊', t: 'Average under 40 s', d: 'An average of 5 under 40 s.', need: 1, ev: 'solve', ok: d => d.ao5 < 40000, xp: 300, go: () => setMode('timer') },
+    { id: 'sub30', e: '🚀', t: 'Under 30 seconds', d: 'A timed solve under 30 s.', need: 1, ev: 'solve', ok: solveUnder(30000), xp: 400, go: () => setMode('timer') },
   ] },
   { name: 'Master', icon: '🏆', desc: 'For the long run.', nodes: [
     { id: 'roux', e: '🧱', t: 'Discover Roux', d: 'Open all 7 Roux steps in the Learn tab.', need: 7, ev: 'learnStep', distinct: true, ok: d => d.method === 'roux' && 's' + d.step, xp: 100, go: () => goLearn('roux') },
     { id: 'timed100', e: '💯', t: '100 solves', d: 'Do 100 more timed solves.', need: 100, ev: 'solve', xp: 300, go: () => setMode('timer') },
-    { id: 'sub30', e: '🚀', t: 'Under 30 seconds', d: 'A timed solve under 30 s.', need: 1, ev: 'solve', ok: solveUnder(30000), xp: 400, go: () => setMode('timer') },
+    { id: 'ao5_30', e: '📊', t: 'Average under 30 s', d: 'An average of 5 under 30 s.', need: 1, ev: 'solve', ok: d => d.ao5 < 30000, xp: 450, go: () => setMode('timer') },
+    { id: 'sub25', e: '☄️', t: 'Under 25 seconds', d: 'A timed solve under 25 s.', need: 1, ev: 'solve', ok: solveUnder(25000), xp: 450, go: () => setMode('timer') },
     { id: 'sub20', e: '👑', t: 'Under 20 seconds', d: 'A timed solve under 20 s.', need: 1, ev: 'solve', ok: solveUnder(20000), xp: 600, go: () => setMode('timer') },
   ] },
 ];
 const JNODES = WORLDS.flatMap((w, wi) => w.nodes.map(n => Object.assign(n, { world: wi })));
 const J = { idx: 0, prog: {}, done: {} };
 try { Object.assign(J, JSON.parse(localStorage.getItem('micube.journey.v2') || '{}')); } catch (e) { /* ignore */ }
+/** You're at the first challenge you haven't finished (so new challenges slot in correctly). */
+function jRecount() { const i = JNODES.findIndex(n => !J.done[n.id]); J.idx = i < 0 ? JNODES.length : i; }
+jRecount();
 const saveJ = () => { try { localStorage.setItem('micube.journey.v2', JSON.stringify(J)); } catch (e) { /* ignore */ } };
 const nodeIndex = id => JNODES.findIndex(n => n.id === id);
 const nodeUnlocked = n => JNODES.indexOf(n) <= J.idx;
@@ -5136,11 +5200,26 @@ function xpCheck() {
     if (xp > xpShown) {
       const before = xpLevel(xpShown).lvl, after = xpLevel(xp).lvl, el = $('xpPop');
       el.textContent = `+${xp - xpShown} XP`; el.classList.add('show'); clearTimeout(xpCheck.t); xpCheck.t = setTimeout(() => el.classList.remove('show'), 1800);
-      if (after > before) setTimeout(() => celebrate(`Level up! You're level ${after} 🎉`), 900);
+      if (after > before) setTimeout(() => levelUp(before, after), 900);
     }
     xpShown = xp; localStorage.setItem('micube.xp.v1', String(xp));
+    const L = xpLevel(xp), streak = typeof dailyStreak === 'function' ? dailyStreak() : 0;
+    $('lvlChipNum').textContent = `Lv ${L.lvl}`; $('lvlChipBar').style.width = `${(L.into / L.need) * 100}%`;
+    $('lvlChipStreak').textContent = streak > 0 ? `🔥${streak}` : '';
+    $('lvlChip').title = `Level ${L.lvl} · ${L.into}/${L.need} XP to level ${L.lvl + 1}${streak ? ` · ${streak}-day streak` : ''} — open the Journey`;
   } catch (e) { /* not ready yet */ }
 }
+function levelUp(before, after) {
+  const gained = AVATAR_UNLOCKS.filter(u => u.lvl > before && u.lvl <= after);
+  $('lvlDlgNum').textContent = after;
+  $('lvlDlgReward').innerHTML = gained.length
+    ? `New avatar${gained.length > 1 ? 's' : ''} unlocked: <span class="lvl-av">${gained.map(u => u.a).join(' ')}</span><div class="msg" style="margin:4px 0 0">Pick ${gained.length > 1 ? 'one' : 'it'} in your account (tap your name at the top).</div>`
+    : (() => { const nx = AVATAR_UNLOCKS.find(u => u.lvl > after); return nx ? `Next reward: <span class="lvl-av">${nx.a}</span> at level ${nx.lvl}` : 'All avatars unlocked — you\'re a legend.'; })();
+  sfx.fanfare(); confetti();
+  try { $('lvlDlg').showModal(); } catch (e) { toast(`Level up! You're level ${after} 🎉`); }
+}
+$('lvlDlgOk').onclick = () => $('lvlDlg').close();
+$('lvlChip').onclick = () => setMode('journey');
 
 let jSel = null;
 function journeyRender() {
@@ -5150,6 +5229,8 @@ function journeyRender() {
   $('jLevel').textContent = L.lvl; $('jTitle').textContent = `Level ${L.lvl}`;
   $('jXpBar').style.width = `${(L.into / L.need) * 100}%`;
   $('jXpText').textContent = `${L.into} / ${L.need} XP to level ${L.lvl + 1} · ${xp} XP in total · ${doneN}/${JNODES.length} challenges`;
+  const nx = AVATAR_UNLOCKS.find(u => u.lvl > L.lvl);
+  $('jReward').innerHTML = nx ? `🎁 Next reward: avatar <b style="font-size:16px">${nx.a}</b> at level ${nx.lvl}` : '🎁 All avatars unlocked!';
   $('jXpParts').innerHTML = xpParts().map(([k, v]) => `<div><span>${k}</span><b>${v} XP</b></div>`).join('');
   // the challenge you're on
   const cur = JNODES[J.idx];
@@ -5936,6 +6017,9 @@ async function sb() {
 
 /* ------------------------------ Accounts -------------------------------- */
 const acct = { session: null, profile: null, mode: 'in', server: new Set() };
+// Unlocked by your level (XP); shown with a lock until then.
+const AVATAR_UNLOCKS = [{ a: '🐣', lvl: 2 }, { a: '🦖', lvl: 4 }, { a: '🦁', lvl: 6 }, { a: '🦅', lvl: 8 }, { a: '🧙', lvl: 10 }, { a: '🥷', lvl: 12 }, { a: '💎', lvl: 15 }, { a: '🌟', lvl: 20 }];
+const playerLevel = () => { try { return xpLevel(xpTotal()).lvl; } catch (e) { return 1; } };
 const AVATARS = ['🧊', '🟥', '🟧', '🟨', '🟩', '🟦', '⬜', '🐟', '🦊', '🐼', '🐸', '🐙', '🦄', '🐉', '🚀', '⚡', '🔥', '🌈', '👑', '🎯', '🧠', '🤖', '👾', '😎'];
 const BADGES = [
   { id: 'first_solve', e: '🧊', name: 'First solve', desc: 'Finish a timed solve' },
@@ -6291,7 +6375,7 @@ const SYNC_KEYS = {
     const [hi, lo] = (a.idx || 0) >= (b.idx || 0) ? [a, b] : [b, a];
     const prog = { ...(lo.prog || {}) };
     for (const [k, v] of Object.entries(hi.prog || {})) { const o = prog[k]; prog[k] = !o ? v : { n: Math.max(v.n || 0, o.n || 0), keys: [...new Set([...(v.keys || []), ...(o.keys || [])])] }; }
-    return { idx: hi.idx || 0, done: { ...(lo.done || {}), ...(hi.done || {}) }, prog };
+    return { idx: Math.max(hi.idx || 0, lo.idx || 0), done: { ...(lo.done || {}), ...(hi.done || {}) }, prog };
   },
   'micube.crosscourse.v1': (a, b) => {
     const stars = { ...(a.stars || {}) }; for (const [k, v] of Object.entries(b.stars || {})) stars[k] = Math.max(stars[k] || 0, v);
@@ -6337,7 +6421,7 @@ function resetSyncData() {
 function applySyncData(d) {
   for (const [k, v] of Object.entries(d)) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
   const g = k => d[k];
-  if (g('micube.journey.v2')) { J.idx = 0; J.prog = {}; J.done = {}; Object.assign(J, g('micube.journey.v2')); }
+  if (g('micube.journey.v2')) { J.idx = 0; J.prog = {}; J.done = {}; Object.assign(J, g('micube.journey.v2')); jRecount(); }
   if (g('micube.crosscourse.v1')) Object.assign(course, { stars: {}, ...g('micube.crosscourse.v1'), level: course.level });
   if (g('micube.cases.v1')) prog = g('micube.cases.v1');
   if (g('micube.turns.v1')) Object.assign(tuStats, g('micube.turns.v1'));
@@ -6362,6 +6446,7 @@ async function syncData() {
     }
     applySyncData(merged);
     await uploadData(merged, true);
+    xpShown = null; try { localStorage.setItem('micube.xp.v1', String(xpTotal())); } catch (e) { /* ignore */ }   // XP from your other devices: no level-up pop-up
     renderTrainTab(); tuRender(); recRenderList(); if (mode === 'journey') journeyRender(); xpCheck();
   } catch (e) { log('Progress sync: ' + (e.message || e)); }
   finally { dataSync.busy = false; }
@@ -6404,14 +6489,18 @@ $('acctPass').onkeydown = e => { if (e.key === 'Enter') acctSubmit(); };
 $('acctOutBtn').onclick = async () => { try { (await sb()).auth.signOut(); } catch (e) { /* ignore */ } };
 $('pfAvatar').onclick = () => {
   const pick = $('avatarPick');
-  pick.innerHTML = AVATARS.map(a => `<button data-a="${a}">${a}</button>`).join('');
+  const lvl = playerLevel();
+  pick.innerHTML = AVATARS.map(a => `<button data-a="${a}">${a}</button>`).join('') +
+    AVATAR_UNLOCKS.map(u => lvl >= u.lvl ? `<button data-a="${u.a}" title="Unlocked at level ${u.lvl}">${u.a}</button>`
+      : `<button class="av-locked" disabled title="Reach level ${u.lvl} to unlock">${u.a}<small>🔒 ${u.lvl}</small></button>`).join('');
   pick.classList.toggle('hidden');
 };
 $('avatarPick').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b || !acct.profile) return;
+  const u = AVATAR_UNLOCKS.find(x => x.a === b.dataset.a); if (u && playerLevel() < u.lvl) return;
   const db = await sb();
   const { error } = await db.from('profiles').update({ avatar: b.dataset.a }).eq('id', acct.profile.id);
-  if (!error) { acct.profile.avatar = b.dataset.a; $('avatarPick').classList.add('hidden'); renderAcctChip(); renderAccount(); }
+  if (!error) { acct.profile.avatar = b.dataset.a; $('avatarPick').classList.add('hidden'); renderAcctChip(); renderAccount(); renderLeaderboards(true); }
 };
 $('pfSave').onclick = async () => {
   const name = $('pfName').value.trim();
@@ -6555,6 +6644,7 @@ if (typeof Cube === 'undefined') {
   solver.init();
   autoReconnect();
   acctInit();
+  xpCheck();
   renderLeaderboards();
   setTimeout(checkBadges, 1500);
 }
