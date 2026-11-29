@@ -742,7 +742,7 @@
     <!-- Turns: learn the move notation by doing it on the cube -->
     <div id="tab-learn" class="hidden">
       <div class="seg" id="learnMethod" style="margin-bottom:10px">
-        <button data-lm="beginner">Beginner method</button><button data-lm="cfop">CFOP (speedcubing)</button>
+        <button data-lm="beginner">Beginner method</button><button data-lm="cfop">CFOP (speedcubing)</button><button data-lm="roux">Roux</button>
       </div>
       <p class="msg" id="learnIntro" style="margin-top:0"></p>
       <label class="chk" id="learnGripWrap" style="margin:-4px 0 10px">After the flower, hold
@@ -5165,6 +5165,7 @@ function learnMethods() {
             ll('H', "M2 U M2 U2 M2 U M2", 'opposites swap'), ll('Z', "M' U M2 U M2 U M' U2 M2", 'neighbours swap')] },
       ] },
   };
+  M.roux = rouxMethod(ll, Y);
   if (begLL === 'classic') M.beginner.steps.splice(5, 3, ...classicLL(ll, Y));
   if (wg) whiteOnTopLL(M.beginner.steps);
   return M;
@@ -5182,6 +5183,70 @@ function whiteFishCards() {
       if (k === 2 && x[24] === 'D' && !two) two = x;
     }
   return [card('Fish', 'bites your left thumb', learnSetup('', A)), card('No corners', 'yellow facing your left thumb → fish', none), card('Two corners', 'yellow on the front → fish', two)];
+}
+
+/* Roux: two 1x2x3 blocks on the sides, CMLL (top corners), then the last six edges with M and U.
+ * Held with yellow on top, white on the bottom, green in front. In that hold the left centre is the
+ * cube's R colour and the right centre its L colour (the cube is turned over), the top is D. */
+function rouxMethod(ll, Y) {
+  const FB = l => l.includes('R') && !l.includes('D');                 // first block: left side, bottom two layers
+  const SB = l => l.includes('L') && !l.includes('D');                 // second block: right side
+  const blocks = l => FB(l) || SB(l);
+  const LSE = (l, e) => e && (l.includes('D') || (!l.includes('R') && !l.includes('L')));
+  const sideView = s => applyMoves(s, 'y2');                          // turn it round to see the left side
+  const card = (name, alg, sub, keep, view = 'iso') => ({ name, alg, sub, state: learnSetup(Y, alg), keep, view });
+  return {
+    intro: 'Roux builds two blocks on the sides, then solves the top corners and finishes with the middle layer using only M and U turns. Fewer moves than CFOP and fewer algorithms — but more thinking while you build the blocks.',
+    steps: [
+      { title: 'First block', hold: 'Yellow on top',
+        goal: [{ s: heldSolved(Y), keep: FB, cap: 'A 1×2×3 block on the left side' }, { s: sideView(heldSolved(Y)), keep: FB, cap: 'Seen from the left' }],
+        text: ['Build a <b>1×2×3 block</b> on the left: the left centre, the bottom-left edge and two corner-edge pairs (front and back).',
+          'Start with the bottom-left edge next to the left centre (a 1×1×3 line). Then pair a white corner with its edge and put the pair in.',
+          'This step is intuitive — there are no algorithms to learn. Plan it during inspection; good first blocks take about 7–10 moves.',
+          'Don\'t worry about the rest of the cube yet: only these five pieces count.'],
+        algs: [] },
+      { title: 'Second block', hold: 'Yellow on top',
+        goal: [{ s: heldSolved(Y), keep: blocks, cap: 'Both blocks done; the top and the middle slice are still free' }],
+        text: ['Build the same <b>1×2×3 block on the right</b> — but now only with <b>R, r, U and M</b> turns. Those never touch the first block.',
+          'Usually: the bottom-right edge first, then the front pair and the back pair, like the cases below.',
+          'Pairs are often built in the top layer and inserted with R or r. Look at the pictures: the coloured pieces are the blocks.'],
+        algs: [card('Front pair', "R U R'", 'pair ready on top', blocks), card('Back pair', "R' U' R", 'pair ready on top', blocks),
+          card('Front pair, split', "U R U' R'", 'join it, then insert', blocks), card('Front pair with r', "r U r'", 'the wide r turn', blocks)] },
+      { title: 'CMLL: orient the top corners', hold: 'Yellow on top',
+        goal: [{ s: heldSolved(Y), cap: 'All top corners yellow (the edges don\'t matter yet)', top: true, col: 'yellow' }],
+        text: ['CMLL solves the <b>four top corners</b>; the top edges and the middle slice can stay messy — they come last.',
+          'Start with this 2-look version: first make the corners yellow on top with these algorithms (the same seven as CFOP\'s OLL corners), then put them in place.',
+          'Full CMLL does both in one algorithm (42 cases) — learn that later.'],
+        algs: [['Sune', SUNE_ALG], ['Antisune', "R U2 R' U' R U' R'"], ['H', "R U R' U R U' R' U R U2 R'"], ['Pi', "R U2 R2 U' R2 U' R2 U2 R"],
+          ['Headlights', "R2 D R' U2 R D' R' U2 R'"], ['Chameleon (T)', "r U R' U' r' F R F'"], ['Bowtie (L)', "F' r U R' U' r' F R"]]
+          .map(([n, a]) => ({ ...ll(n, a, '', '', 'yellow'), state: learnSetup(Y, a) })) },
+      { title: 'CMLL: place the top corners', hold: 'Yellow on top',
+        goal: [{ s: heldSolved(Y), keep: (l, e) => !e, cap: 'Top corners in place', top: true }],
+        text: ['Look for headlights (two corners on one side with the same colour).',
+          'Headlights: hold them at the <b>back</b> and do the first algorithm. None: do the second one.',
+          'These also move some top edges — fine, LSE fixes all of them.'],
+        algs: [ll('Headlights at the back', APERM_ALG, 'swaps the front corners'), ll('Diagonal (no headlights)', "F R U' R' U' R U R' F' R U R' U' R' F R F'", 'Y-perm')] },
+      { title: 'LSE: orient the edges', hold: 'Yellow on top',
+        goal: [{ s: heldSolved(Y), keep: LSE, cap: 'The last six edges: all four on top and the front and back of the bottom' }],
+        text: ['Only six edges are left: the four on top and the two in the bottom of the middle slice. You solve them with <b>M and U only</b>.',
+          'First make every edge <b>good</b>: an edge is good when its yellow or white sticker faces up or down.',
+          'Bad edges always come in pairs: 0, 2, 4 or 6. These short patterns fix four bad edges at once — turn the top until it looks like a picture below.',
+          'Two or six bad edges? Do one of these patterns from another angle to change the count, until you get one of the four-edge cases.'],
+        algs: [card('Four bad edges (1)', "M' U M", '', LSE), card('Four bad edges (2)', "M U M'", '', LSE), card('Four bad edges (3)', "M' U' M", '', LSE)] },
+      { title: 'LSE: left and right edges', hold: 'Yellow on top',
+        goal: [{ s: heldSolved(Y), keep: (l, e) => e && l.includes('D') && (l.includes('R') || l.includes('L')), cap: 'The top-left and top-right edges in place', top: true }],
+        text: ['Now solve the <b>top-left and top-right edges</b> (UL and UR).',
+          'Bring both of them to the bottom (front and back of the middle slice) with M turns and a top turn, then bring them up together with M2 and a U turn.',
+          'These are short and intuitive — try the demos and watch how the two edges travel.'],
+        algs: [card('Both underneath', "U M2 U'", 'front and back of the bottom', LSE), card('Both on top, front and back', "M2 U' M2 U", 'down, then up in place', LSE)] },
+      { title: 'LSE: the middle slice', hold: 'Yellow on top',
+        goal: [{ s: heldSolved(Y), cap: 'Solved! 🎉' }],
+        text: ['Last: the four edges of the middle slice (top-front, top-back, bottom-front, bottom-back).',
+          'Line up the top layer first, then use one of these patterns. Often the centres just need one more M2.',
+          'Practise LSE a lot — fast M turns (with your ring finger on the back) are what make Roux quick.'],
+        algs: [card('Front and back swapped', "M2 U2 M2 U2", 'on top and on the bottom', LSE), card('Three edges cycle', "M' U2 M U2", '', LSE), card('Three edges cycle (other way)', "M U2 M' U2", '', LSE), card('Middle slice upside down', 'M2', '', LSE)] },
+    ],
+  };
 }
 
 /* Classic last layer: yellow edges (Sune), place the corners, twist them with R' D' R D. */
