@@ -364,6 +364,14 @@
   .hints div { background: var(--panel); border-radius: 8px; padding: 6px 9px; }
   .hints b.m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .stars-big { font-size: 30px; letter-spacing: 4px; }
+  /* tidy-up */
+  #btnConnect:disabled, #btnConnectAll:disabled, #btnDisconnect:disabled { display: none; }
+  .link-btn { background: none; border: none; box-shadow: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 4px 6px; font-size: 13px; }
+  .link-btn:hover:not(:disabled) { color: var(--text); background: none; }
+  .lobby-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+  .lobby-card h3 { margin: 0; }
+  details.msg summary { cursor: pointer; color: var(--muted); }
+  #battery { color: var(--muted); }
   /* Journey map */
   .j-head { display: flex; gap: 14px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
   .j-level { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff;
@@ -483,13 +491,15 @@
     header { padding: 8px 12px; gap: 6px; }
     h1 { font-size: 15px; }
     header .row { gap: 6px; }
+    header { flex-wrap: wrap; } header > .row { flex-basis: 100%; justify-content: flex-start; }   /* row 1: logo + settings, row 2: the buttons */
     header { position: relative; }
     #btnSettings { position: absolute; top: 8px; right: 12px; width: 34px; height: 32px; }
     #btnDisconnect:disabled { display: none; }
     .brand svg { width: 24px; height: 24px; }
     .status { padding: 3px 10px; }
     header button { padding: 5px 9px; font-size: 13px; }
-    .status { font-size: 12px; flex-basis: 100%; order: 3; }
+    .status { font-size: 12px; }
+    header .row:has(#btnConnect:not(:disabled)) .status { display: none; }   /* not connected: the Connect button says enough */
     main { padding: 8px; gap: 10px; }
     section { backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--bg) 70%, #1b2133); }
     :root[data-theme="light"] section { background: #fff; }
@@ -528,9 +538,9 @@
     <h1>Smart <span>Cube</span></h1>
   </div>
   <div class="row">
-    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Not connected</span><span id="lastTurn"></span></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Not connected</span><span id="lastTurn"></span><span id="battery"></span></div>
     <button class="primary" id="btnConnect">Connect cube</button>
-    <button id="btnConnectAll" title="Use this if your cube doesn't appear in the normal list">Show all devices</button>
+    <button class="link-btn" id="btnConnectAll" title="Shows every Bluetooth device — use this if your cube doesn't appear in the normal list">Cube not listed?</button>
     <button id="btnDisconnect" disabled>Disconnect</button>
     <button class="acct-chip" id="btnAccount" title="Your account"><span id="acctAvatar">👤</span><span id="acctLabel">Sign in</span></button>
     <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">
@@ -606,7 +616,7 @@
     <div id="extras">
     <div class="row" style="margin-top:12px">
       <button id="btnMarkSolved" disabled title="Tells the cube its current physical state is solved (use if the cube's internal state got out of sync)">Mark cube as solved</button>
-      <span class="msg" id="battery" style="margin:0"></span>
+      <span class="msg" style="margin:0">if the screen and your cube don't match</span>
     </div>
     <details style="margin-top:12px">
       <summary>Virtual cube (test without hardware)</summary>
@@ -640,9 +650,9 @@
       <button data-tab="guide" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Guide</button>
       <button data-tab="journey"><svg viewBox="0 0 24 24"><path d="M5 20c0-4 4-4 4-8s-4-4-4-8"/><circle cx="5" cy="4" r="1.6"/><circle cx="9" cy="12" r="1.6"/><path d="M14 20l3-4 3 4z"/><path d="M17 16V9"/><path d="M17 9l3 1.5L17 12"/></svg>Journey</button>
       <button data-tab="learn"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/></svg>Learn</button>
-      <button data-tab="turns"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Turns</button>
       <button data-tab="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Timer</button>
       <button data-tab="train"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Algorithms</button>
+      <button data-tab="turns"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Turns</button>
       <button data-tab="vs"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><path d="M2 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5a5 5 0 0 1 6.5 5.5"/></svg>1v1</button>
     </div>
     <div id="solverStatus" class="msg" style="margin-top:0">Loading solver&hellip;</div>
@@ -911,12 +921,14 @@
     <div id="tab-vs" class="hidden">
       <div id="vsLobby" class="lobby">
         <label class="opts" style="margin:0">Your name <input id="vsName" maxlength="16" placeholder="Player"></label>
+        <div class="lobby-card"><h3>Play a friend</h3>
         <div class="row"><button class="primary" id="vsCreate">Create game</button><span class="msg" style="margin:0">and share the code</span></div>
         <div class="row">
           <input id="vsCodeIn" class="code-in" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters">
           <button id="vsJoin">Join game</button>
           <button id="vsWatch">👀 Watch</button>
-        </div>
+        </div></div>
+        <div class="lobby-card"><h3>Practise alone</h3>
         <div class="row">
           <select id="vsBotLevel">
             <option value="beginner">Bot · Beginner (~90 s)</option>
@@ -927,7 +939,7 @@
           </select>
           <button id="vsBot">Race the bot</button>
         </div>
-        <div class="row"><button id="vsGhost">👻 Race your best solve (ghost)</button></div>
+        <div class="row"><button id="vsGhost">👻 Race your best solve (ghost)</button></div></div>
         <div class="msg" id="vsLobbyMsg"></div>
         <div class="msg">Both players need this page open with their smart cube connected. Phones connect directly to each
           other; the free PeerJS service is only used to find each other by the code.</div>
@@ -1063,13 +1075,14 @@
       <h3 id="casesTitle">Cases</h3>
       <div id="caseDetail" class="case-detail hidden"></div>
       <div class="cases" id="caseGrid"></div>
-      <div class="msg">
-        <strong>How status works:</strong> every time you meet a case — in the trainer or in a timed solve — it counts as
+      <details class="msg">
+        <summary>ⓘ How the colours (learned / learning / not known) work</summary>
+        Every time you meet a case — in the trainer or in a timed solve — it counts as
         <em>one-look</em> if you did it without a pause over 1 s and in at most the algorithm's turns + 4.
         <span class="st-dot st-learned">Learned</span>: your last 3 attempts were one-look.
         <span class="st-dot st-learning">Learning</span>: at least one of your last 5 was.
         <span class="st-dot st-notknown">Not known</span>: none of them were.
-      </div>
+      </details>
       <div class="msg">Algorithms from SpeedCubeDB via the MIT-licensed <code>@moishy/algsets</code> package, each verified by this app.</div>
     </div>
   </section>
@@ -1962,7 +1975,7 @@ function describeMove(m, colorFace = m[0]) {
 
 function solverStatus(text, err) {
   const el = $('solverStatus');
-  el.textContent = text; el.className = 'msg' + (err ? ' err' : '');
+  el.textContent = text; el.className = 'msg' + (err ? ' err' : '') + (!err && /^Solver ready/.test(text) ? ' hidden' : '');
 }
 
 /* ---------------------------------------------------------------------------
@@ -2002,8 +2015,8 @@ function renderGuide() {
     const stage = current === SOLVED ? 9 : bPlan ? bPlan.stage : 0;
     $('bLL').value = begLL;
     $('bStages').innerHTML = bStages().map((n, i) => `<li class="${i + 1 < stage ? 'done' : i + 1 === stage ? 'cur' : ''}">${i + 1}. ${n}</li>`).join('');
-    $('bTitle').textContent = current === SOLVED ? 'Solved! 🎉' : bPlan ? bPlan.title : 'Beginner method';
-    $('bText').textContent = current === SOLVED ? '' : bWaiting
+    $('bTitle').textContent = current === SOLVED ? 'Your cube is solved' : bPlan ? bPlan.title : 'Beginner method';
+    $('bText').textContent = current === SOLVED ? 'Scramble it any way you like — the guide starts as soon as you turn it.' : bWaiting
       ? `Keep going — finish your algorithm. Steps 1–${bPlan.stage - 1} stay done; I'll continue as soon as they're back in place.`
       : bPlan ? bPlan.text
       : 'Scramble your cube, hold it with yellow on top and green in front, then turn it once or press “Show next step” — the first step appears.';
@@ -2015,7 +2028,8 @@ function renderGuide() {
       : `Now hold <strong>${grip} on top</strong>, green in front — don't rotate the cube.`;
   }
   if (current === SOLVED) {
-    guide.renderMessage('<span class="solved-banner">Solved!</span>', guide.moves.length ? `${guide.moves.length} moves` : '');
+    // the beginner panel above already says it's solved; the big banner is for the other modes
+    guide.renderMessage(guideMethod === 'beginner' ? '' : '<span class="solved-banner">Solved!</span>', guide.moves.length ? `${guide.moves.length} moves` : '');
     if (guide.moves.length) guide.el.Prog.style.width = '100%';
   } else if (beginner && bWaiting) {
     guide.renderMessage('…', 'Keep going — finish your algorithm');
@@ -4493,7 +4507,7 @@ async function setupDevice(dev) {
       const ctrlRead = await ctrl.getCharacteristic(CHR_CTRL_R);
       ctrlRead.addEventListener('characteristicvaluechanged', e => {
         const v = e.target.value;
-        if (v.byteLength >= 2 && v.getUint8(0) === 0xb5) $('battery').textContent = 'Battery: ' + v.getUint8(1) + '%';
+        if (v.byteLength >= 2 && v.getUint8(0) === 0xb5) $('battery').textContent = ' · 🔋 ' + v.getUint8(1) + '%';
       });
       await ctrlRead.startNotifications();
       await ctrlWrite.writeValue(new Uint8Array([0xb5]));
@@ -4667,7 +4681,7 @@ function qiyiPacket(dv) {
   if (op !== 2 && op !== 3) { log('QiYi message ' + op + ' ' + hex); return; }
   qiyiSend(m.slice(2, 7));                                  // acknowledge: opcode + timestamp
   if (op === 2) qiyi.hello = true;
-  if (m[35] != null && m[35] <= 100) $('battery').textContent = 'Battery: ' + m[35] + '%';
+  if (m[35] != null && m[35] <= 100) $('battery').textContent = ' · 🔋 ' + m[35] + '%';
   let facelets = '';
   for (let i = 0; i < 54; i++) facelets += 'LRDUFB'.charAt((m[7 + (i >> 1)] >> ((i % 2) << 2)) & 0xf);
   let move = null;
