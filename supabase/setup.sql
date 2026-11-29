@@ -479,3 +479,35 @@ end $$;
 revoke all on function public.limit_solves() from public, anon, authenticated;
 drop trigger if exists solves_limit on public.solves;
 create trigger solves_limit before insert on public.solves for each row execute function public.limit_solves();
+
+-- ===========================================================================
+-- Your progress in your account: Journey, cross course, algorithm progress, turn stats,
+-- badges, Learn progress and saved recordings — one private row per player.
+-- ===========================================================================
+create table if not exists public.user_data (
+  user_id    uuid primary key default auth.uid() references public.profiles (id) on delete cascade,
+  data       jsonb not null default '{}' check (octet_length(data::text) <= 524288),
+  updated_at timestamptz not null default now()
+);
+alter table public.user_data enable row level security;
+drop policy if exists "read own data" on public.user_data;
+create policy "read own data" on public.user_data for select using (auth.uid() = user_id);
+drop policy if exists "add own data" on public.user_data;
+create policy "add own data" on public.user_data for insert with check (auth.uid() = user_id);
+drop policy if exists "change own data" on public.user_data;
+create policy "change own data" on public.user_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+revoke all on public.user_data from anon, authenticated;
+grant select, insert on public.user_data to authenticated;
+grant update (data) on public.user_data to authenticated;
+
+create or replace function public.stamp_user_data()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  new.user_id := auth.uid();
+  new.updated_at := now();
+  return new;
+end $$;
+revoke all on function public.stamp_user_data() from public, anon, authenticated;
+drop trigger if exists user_data_stamp on public.user_data;
+create trigger user_data_stamp before insert or update on public.user_data for each row execute function public.stamp_user_data();

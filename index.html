@@ -1179,7 +1179,7 @@
     <p class="msg" style="margin-top:10px">Short version: no ads, no tracking, no selling of data. An account is optional — everything except rankings and online badges works without one.</p>
     <h3>On your own device</h3>
     <p>Your solves, times, algorithm progress, settings and colours are saved in this browser. Without an account they never leave your device unless you export a backup. You can delete them by clearing this site's data in your browser.</p>
-    <p>If you sign in, your solve history (times, scrambles and moves) is also stored in your account so it is the same on all your devices. Only you can see it. Deleting a solve deletes it there too, and deleting your account removes all of them.</p>
+    <p>If you sign in, your solve history (times, scrambles and moves) and your progress (Journey, cross course, algorithm and turn practice, badges, Learn progress and saved recordings) are also stored in your account so they are the same on all your devices. Only you can see it. Deleting a solve deletes it there too, and deleting your account removes all of them.</p>
     <h3>If you create an account</h3>
     <p>Stored in our database (Supabase): your <b>e-mail address</b> and <b>password</b> (stored securely hashed — nobody can read it), your <b>username</b>, <b>avatar</b>, <b>MMR</b>, <b>wins/losses</b>, <b>best single</b>, <b>badges</b> and the results of your <b>ranked 1v1 rounds</b>.</p>
     <p>Your e-mail is only used to let you sign in. It is never shown to other players, never shared, and never used for newsletters or advertising. Your username, avatar, MMR, wins/losses and badges are public (leaderboard).</p>
@@ -6217,11 +6217,11 @@ async function syncSolves() {
   try {
     const db = await sb(), uid = acct.session.user.id;
     let meta = cloudMeta();
-    if (meta.owner && meta.owner !== uid && solves.length) {
-      if (!confirm('The solves on this device belong to a different account. Replace them with the solves of the account you just signed in to? (The other account keeps its solves online.)')) {
+    if (meta.owner && meta.owner !== uid) {
+      if (!confirm('The solves and progress on this device belong to a different account. Replace them with the account you just signed in to? (The other account keeps everything online.)')) {
         cloudStatus('Not synced: the solves on this device belong to another account.'); return;
       }
-      solves = []; meta = {};
+      solves = []; meta = {}; resetSyncData();   // the other account's progress stays in its own account
     }
     const mine = meta.owner === uid, synced = new Set(mine ? meta.synced || [] : []), deleted = new Set(mine ? meta.deleted || [] : []);
     // deletions made while offline
@@ -6282,6 +6282,101 @@ async function cloudDelete(id) {
   } catch (e) { /* stays in the list and is retried at the next sync */ }
 }
 
+/* ----------------------------- Progress in your account -------------------
+ * Everything else you build up (Journey, cross course, algorithm progress, turn stats, badges, Learn
+ * progress, saved recordings) lives in one private row. On sign-in both sides are merged — always
+ * keeping the most progress — and later changes are uploaded every 20 s when something changed. */
+const SYNC_KEYS = {
+  'micube.journey.v2': (a, b) => {          // further along wins; finished challenges and counters are combined
+    const [hi, lo] = (a.idx || 0) >= (b.idx || 0) ? [a, b] : [b, a];
+    const prog = { ...(lo.prog || {}) };
+    for (const [k, v] of Object.entries(hi.prog || {})) { const o = prog[k]; prog[k] = !o ? v : { n: Math.max(v.n || 0, o.n || 0), keys: [...new Set([...(v.keys || []), ...(o.keys || [])])] }; }
+    return { idx: hi.idx || 0, done: { ...(lo.done || {}), ...(hi.done || {}) }, prog };
+  },
+  'micube.crosscourse.v1': (a, b) => {
+    const stars = { ...(a.stars || {}) }; for (const [k, v] of Object.entries(b.stars || {})) stars[k] = Math.max(stars[k] || 0, v);
+    return { hold: a.hold || b.hold, stars };
+  },
+  'micube.cases.v1': (a, b) => {            // per case: all attempts (by time), starred if starred anywhere
+    const out = { ...b };
+    for (const [id, p] of Object.entries(a)) {
+      const q = out[id]; if (!q) { out[id] = p; continue; }
+      const ev = [...(q.ev || []), ...(p.ev || [])].filter((e, i, arr) => arr.findIndex(x => x.d === e.d && x.src === e.src) === i).sort((x, y) => x.d - y.d).slice(-40);
+      out[id] = { ...q, ...p, ev, star: !!(p.star || q.star) };
+    }
+    return out;
+  },
+  'micube.turns.v1': (a, b) => {
+    const per = { ...(b.per || {}) };
+    for (const [k, v] of Object.entries(a.per || {})) { const o = per[k] || {}; per[k] = { ...o, ...v, ok: Math.max(v.ok || 0, o.ok || 0), bad: Math.max(v.bad || 0, o.bad || 0) }; }
+    const big = (a.correct || 0) >= (b.correct || 0) ? a : b;
+    return { ...big, best: Math.max(a.best || 0, b.best || 0), per };
+  },
+  'micube.learn.v1': (a, b) => {
+    const seen = {}; for (const src of [b.seen || {}, a.seen || {}]) for (const [m, st] of Object.entries(src)) seen[m] = { ...(seen[m] || {}), ...st };
+    return { ...b, ...a, seen };
+  },
+  'micube.badges.v1': (a, b) => ({ ...b, ...a }),
+  'micube.recs.v1': (a, b) => [...a, ...b.filter(x => !a.some(y => y.id === x.id))],
+  'micube.cross.v1': (a, b) => ((a.n || 0) >= (b.n || 0) ? a : b),
+};
+const dataSync = { last: null, timer: 0, busy: false };
+function readSyncData() {
+  const out = {};
+  for (const k of Object.keys(SYNC_KEYS)) { try { const v = localStorage.getItem(k); if (v) out[k] = JSON.parse(v); } catch (e) { /* skip */ } }
+  return out;
+}
+function resetSyncData() {
+  for (const k of Object.keys(SYNC_KEYS)) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  Object.assign(J, { idx: 0, prog: {}, done: {} }); course.stars = {}; prog = {};
+  Object.assign(tuStats, { correct: 0, wrong: 0, streak: 0, best: 0, times: [], per: {} });
+  learn.seen = {}; localBadges = {}; rec.saved = []; Object.assign(xStats, { n: 0, moves: 0, optimal: 0, time: 0 });
+  xpShown = null;
+}
+/** Put merged data in place: storage and the live objects the app uses. */
+function applySyncData(d) {
+  for (const [k, v] of Object.entries(d)) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+  const g = k => d[k];
+  if (g('micube.journey.v2')) { J.idx = 0; J.prog = {}; J.done = {}; Object.assign(J, g('micube.journey.v2')); }
+  if (g('micube.crosscourse.v1')) Object.assign(course, { stars: {}, ...g('micube.crosscourse.v1'), level: course.level });
+  if (g('micube.cases.v1')) prog = g('micube.cases.v1');
+  if (g('micube.turns.v1')) Object.assign(tuStats, g('micube.turns.v1'));
+  if (g('micube.learn.v1')) learn.seen = g('micube.learn.v1').seen || learn.seen;
+  if (g('micube.badges.v1')) localBadges = g('micube.badges.v1');
+  if (g('micube.recs.v1')) rec.saved = g('micube.recs.v1');
+  if (g('micube.cross.v1')) Object.assign(xStats, g('micube.cross.v1'));
+}
+async function syncData() {
+  if (!acct.session || !onlineReady() || dataSync.busy) return;
+  dataSync.busy = true;
+  try {
+    const db = await sb(), uid = acct.session.user.id;
+    if (cloudMeta().owner && cloudMeta().owner !== uid) return;   // this device's data belongs to another account
+    const { data: row, error } = await db.from('user_data').select('data').eq('user_id', uid).maybeSingle();
+    if (error) throw error;
+    const local = readSyncData(), remote = (row && row.data && typeof row.data === 'object') ? row.data : {}, merged = {};
+    for (const [k, merge] of Object.entries(SYNC_KEYS)) {
+      const a = local[k], b = remote[k];
+      try { merged[k] = a && b ? merge(a, b) : (a || b); } catch (e) { merged[k] = a || b; }
+      if (merged[k] === undefined) delete merged[k];
+    }
+    applySyncData(merged);
+    await uploadData(merged, true);
+    renderTrainTab(); tuRender(); recRenderList(); if (mode === 'journey') journeyRender(); xpCheck();
+  } catch (e) { log('Progress sync: ' + (e.message || e)); }
+  finally { dataSync.busy = false; }
+}
+async function uploadData(d = readSyncData(), force = false) {
+  if (!acct.session || !onlineReady()) return;
+  const text = JSON.stringify(d);
+  if (!force && text === dataSync.last) return;
+  if (text.length > 500000) { log('Progress sync: too much data to store online'); return; }
+  const { error } = await (await sb()).from('user_data').upsert({ data: d }, { onConflict: 'user_id' });
+  if (!error) dataSync.last = text; else log('Progress sync: ' + error.message);
+}
+setInterval(() => { if (acct.session && dataSync.last !== null && !document.hidden) uploadData().catch(() => {}); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && acct.session && dataSync.last !== null) uploadData().catch(() => {}); });
+
 async function acctInit() {
   if (!onlineReady()) return;
   try {
@@ -6290,7 +6385,7 @@ async function acctInit() {
       acct.session = session;
       setTimeout(async () => {
         try { await loadProfile(); } catch (e) { log('Profile: ' + e.message); }
-        if (session) syncSolves(); else cloudStatus();
+        if (session) syncSolves().then(syncData); else { cloudStatus(); dataSync.last = null; }
         renderAcctChip(); checkBadges(); renderLeaderboards(true);
         if ($('accountDlg').open) renderAccount();
         if (mode === 'vs') { if (vs.conn && vs.conn.open && !vs.bot && !vs.watch) vsSend({ t: 'hi', role: 'player', name: vsName(), s: current, uid: session ? session.user.id : null }); vsRender(); }
