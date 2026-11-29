@@ -353,6 +353,43 @@
   .recog-box .tr-name { font-size: 20px; }
   .recog-box .tr-alg { font-size: 17px; }
   #btnRecog.on { background: var(--accent); color: #fff; border-color: transparent; }
+  .course-head { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .course-lvl { font-weight: 800; font-size: 17px; }
+  .course-stars { font-size: 13px; color: var(--muted); }
+  .plan-box { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 10px; }
+  .plan-box input { flex: 1; min-width: 0; font: 600 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  .plan-box .ok { color: #00b894; } .plan-box .bad { color: #e5484d; }
+  .hints { margin-top: 8px; display: grid; gap: 4px; font-size: 14px; }
+  .hints div { background: var(--panel); border-radius: 8px; padding: 6px 9px; }
+  .hints b.m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .stars-big { font-size: 30px; letter-spacing: 4px; }
+  /* Journey map */
+  .j-head { display: flex; gap: 14px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .j-level { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .j-title { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
+  .j-detail { background: var(--panel2); border: 1px solid var(--accent); border-radius: 14px; padding: 12px 14px; margin-top: 12px; display: flex; gap: 12px; align-items: center; }
+  .j-detail .big { font-size: 36px; }
+  .j-map { position: relative; margin: 14px auto 10px; max-width: 560px; }
+  .j-map svg.path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .j-world { position: absolute; left: 0; right: 0; text-align: center; }
+  .j-world span { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; font-weight: 800; font-size: 14px; }
+  .j-node { position: absolute; width: 120px; margin-left: -60px; text-align: center; background: none; border: none; padding: 0; color: var(--text); cursor: pointer; font: inherit; }
+  .j-dot { width: 62px; height: 62px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--panel2);
+    border: 3px solid var(--line); transition: transform .15s; }
+  .j-node:hover .j-dot { transform: scale(1.07); }
+  .j-node.done .j-dot { background: color-mix(in srgb, #00b894 22%, var(--panel2)); border-color: #00b894; }
+  .j-node.now .j-dot { border-color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); animation: jpulse 1.6s ease-in-out infinite; }
+  .j-node.locked .j-dot { opacity: .45; filter: grayscale(1); }
+  .j-node .t { font-size: 12px; font-weight: 700; margin-top: 5px; line-height: 1.2; }
+  .j-node .p { font-size: 11px; color: var(--muted); }
+  .j-node .st { font-size: 12px; color: #f2a600; letter-spacing: 1px; }
+  @keyframes jpulse { 50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--accent) 8%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .j-node.now .j-dot { animation: none; } }
+  .xp-pop { position: fixed; right: 18px; top: 78px; z-index: 60; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-weight: 800;
+    border-radius: 999px; padding: 7px 14px; box-shadow: var(--shadow); opacity: 0; transform: translateY(-8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+  .xp-pop.show { opacity: 1; transform: none; }
   /* Algorithm recorder */
   .rec-box { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-height: 84px;
     font: 600 20px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-spacing: 4px; overflow-wrap: anywhere; }
@@ -502,6 +539,7 @@
   </div>
 </header>
 <div class="toast" id="toast"></div>
+<div class="xp-pop" id="xpPop"></div>
 <canvas id="confetti"></canvas>
 <dialog class="sheet" id="settingsDlg">
   <div class="sheet-head"><h2>Settings</h2><button class="icon-btn" id="settingsClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -600,6 +638,7 @@
   <section>
     <div class="tabs">
       <button data-tab="guide" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Guide</button>
+      <button data-tab="journey"><svg viewBox="0 0 24 24"><path d="M5 20c0-4 4-4 4-8s-4-4-4-8"/><circle cx="5" cy="4" r="1.6"/><circle cx="9" cy="12" r="1.6"/><path d="M14 20l3-4 3 4z"/><path d="M17 16V9"/><path d="M17 9l3 1.5L17 12"/></svg>Journey</button>
       <button data-tab="learn"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/></svg>Learn</button>
       <button data-tab="turns"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Turns</button>
       <button data-tab="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Timer</button>
@@ -740,6 +779,19 @@
     </div>
 
     <!-- Turns: learn the move notation by doing it on the cube -->
+    <div id="tab-journey" class="hidden">
+      <div class="j-head">
+        <div class="j-level" id="jLevel">1</div>
+        <div style="flex:1;min-width:0">
+          <div class="j-title" id="jTitle">Level 1</div>
+          <div class="bar"><div id="jXpBar"></div></div>
+          <div class="msg" id="jXpText" style="margin:4px 0 0"></div>
+        </div>
+      </div>
+      <div class="j-detail hidden" id="jDetail"></div>
+      <div class="j-map" id="jMap"></div>
+      <div class="msg" style="text-align:center">XP: 10 per cross star, 50 per finished challenge, 15 per learned algorithm, 2 per timed solve and 1 per correct turn in notation practice.</div>
+    </div>
     <div id="tab-learn" class="hidden">
       <div class="seg" id="learnMethod" style="margin-bottom:10px">
         <button data-lm="beginner">Beginner method</button><button data-lm="cfop">CFOP (speedcubing)</button><button data-lm="roux">Roux</button>
@@ -926,7 +978,18 @@
           <h3 style="margin:0">Cross trainer</h3>
           <button class="primary" id="xNew">New cross scramble</button>
         </div>
-        <div class="msg">Plan the white cross, then do it. The app compares your moves with the shortest possible cross.</div>
+        <div class="course-head hidden" id="xCourse">
+          <div class="row" style="justify-content:space-between;gap:8px">
+            <div><div class="course-lvl" id="xLvlName"></div><div class="course-stars" id="xLvlStars"></div></div>
+            <div class="row" style="gap:6px">
+              <label>Cross <select id="xHold"><option value="top">white on top</option><option value="bottom">white on the bottom</option></select></label>
+              <button id="xToMap">🗺 Map</button>
+            </div>
+          </div>
+          <div class="bar" style="margin-top:6px"><div id="xLvlProg"></div></div>
+          <p class="learn-tip" id="xLvlTip" style="margin:10px 0 0"></p>
+        </div>
+        <div class="msg" id="xFreeIntro">Plan the white cross, then do it. The app compares your moves with the shortest possible cross. New to planning? Follow the <a href="#" id="xOpenCourse">cross planning course</a> on the Journey map.</div>
         <div class="opts">
           <label class="chk"><input type="checkbox" id="xInsp" checked> 15 s to plan (inspection)</label>
           <span>Apply the scramble with <b>white on top, green in front</b> (like every scramble). Then solve the cross holding the cube any way you like — it is detected from the cube itself.</span>
@@ -937,6 +1000,15 @@
           <div class="moves" id="xMoves"></div>
           <div class="bar"><div id="xProg"></div></div>
           <div class="msg" id="xProgText"></div>
+        </div>
+        <div class="plan-box hidden" id="xPlanBox">
+          <div class="row" style="gap:6px;flex-wrap:nowrap">
+            <input id="xPlanIn" placeholder="Type your plan, e.g. F2 R U' R'" autocomplete="off" spellcheck="false">
+            <button id="xPlanCheck">Check plan</button>
+            <button id="xHintBtn" title="Where is every white edge, and how would you solve it on its own?">💡 Hint</button>
+          </div>
+          <div class="msg" id="xPlanMsg" style="margin:6px 0 0"></div>
+          <div class="hints hidden" id="xHints"></div>
         </div>
         <div class="timer" id="xTimer">0.00</div>
         <div class="timer-note" id="xNote"></div>
@@ -2601,6 +2673,7 @@ function finishSolve(total) {
   else sfx.ding();
   saveSolves();
   cloudPush(solve);
+  xpCheck();
   selectedId = solve.id;
   timer.phase = 'idle';
   $('timer').textContent = fmt(total);
@@ -2705,7 +2778,9 @@ xtrk.view = m => m;
 async function crossNew() {
   if (!solver.ready) return;
   cancelAnimationFrame(xc.raf);
-  Object.assign(xc, { phase: 'setup', scramble: (await solver.scramble()).trim(), turns: 0, inspT0: 0 });
+  Object.assign(xc, { phase: 'setup', scramble: course.level ? await courseScramble(COURSE[course.level - 1]) : (await solver.scramble()).trim(), turns: 0, inspT0: 0,
+    planOk: false, planTried: false });
+  $('xPlanIn').value = ''; $('xPlanMsg').textContent = ''; $('xHints').classList.add('hidden');
   xc.target = applyMoves(SOLVED, xc.scramble);
   $('xResult').classList.add('hidden');
   $('xTimer').textContent = '0.00'; $('xTimer').className = 'timer';
@@ -2765,18 +2840,145 @@ function crossOnState() {
       Object.assign(xStats, { n: xStats.n + 1, moves: xStats.moves + xc.turns, optimal: xStats.optimal + opt, time: xStats.time + t });
       try { localStorage.setItem('micube.cross.v1', JSON.stringify(xStats)); } catch (e) { /* ignore */ }
       const best = xc.turns <= opt;
-      if (best) { sfx.good(); awardBadge('cross_opt'); } else sfx.ding();
+      if (best) awardBadge('cross_opt');
+      const stars = course.level ? courseStars(xc.turns, opt) : 0;
+      if (stars === 3 || (!course.level && best)) sfx.good(); else sfx.ding();
       $('xResult').classList.remove('hidden');
-      $('xResult').innerHTML = `<b>Your cross:</b> ${xc.turns} turns in ${fmt(t)}${best ? ' — optimal! 🎯' : ''}\n<b>Shortest possible:</b> ${opt} moves: ${xc.optimal.length ? (trainOpts.top === 'yellow' ? '(turn the cube over: z2) ' : '') + xc.optimal.map(xView).join(' ') : '(already solved)'}`;
-      crossRender(best ? 'Perfect — the shortest possible cross!' : `${xc.turns - opt} turn${xc.turns - opt === 1 ? '' : 's'} more than the shortest cross. Press “New cross scramble” for another.`);
+      $('xResult').innerHTML = (course.level ? `<div class="stars-big">${'★'.repeat(stars)}<span style="opacity:.25">${'★'.repeat(3 - stars)}</span></div>` : '') +
+        `<b>Your cross:</b> ${xc.turns} turns in ${fmt(t)}${best ? ' — optimal! 🎯' : ''}\n<b>Shortest possible:</b> ${opt} moves: ${xc.optimal.length ? xShowAlg(xc.optimal) : '(already solved)'}` +
+        (course.level && COURSE[course.level - 1].plan ? `\n<b>Your plan:</b> ${xc.planOk ? 'right ✓' : xc.planTried ? 'not right before you turned' : 'none typed'}` : '');
+      if (course.level) courseAward(stars);
+      else crossRender(best ? 'Perfect — the shortest possible cross!' : `${xc.turns - opt} turn${xc.turns - opt === 1 ? '' : 's'} more than the shortest cross. Press “New cross scramble” for another.`);
     }
   }
 }
+/* ----------------------------- Cross planning course ---------------------
+ * Levels from one white edge to the full cross. Each exercise earns up to 3 stars; 8 stars clear a level.
+ * Scrambles: a random scramble, then part of its shortest cross, so exactly the wanted amount is left. */
+const COURSE = [
+  { name: 'One edge', k: [1, 1], d: [1, 2], tip: 'One white edge is out of place. Its other colour tells you where it belongs: next to the centre of that colour. Find it, then bring it home in as few turns as possible.' },
+  { name: 'One edge, more moves', k: [1, 1], d: [3, 3], tip: 'This edge needs 3 moves. A common trick: turn it into the middle layer first, then into place — or turn the white side out of the way, insert the edge, and turn it back.' },
+  { name: 'Two edges', k: [2, 2], d: [3, 4], tip: 'Two edges. Start with the one that needs the fewest moves, but check that the other one isn\'t knocked out by those moves. Sometimes one turn helps both.' },
+  { name: 'Two edges — plan first', k: [2, 2], d: [4, 5], plan: true, tip: 'Now plan before you touch the cube: type all your moves and press “Check plan”. Follow each edge in your head: where is it after every move? When the plan is right, do it on the cube.' },
+  { name: 'Three edges', k: [3, 3], d: [4, 6], tip: 'Three edges. Plan two of them, then think where the third one is after those moves. Turning the white side moves all placed edges together — the cross only has to be right at the end.' },
+  { name: 'Three edges — plan first', k: [3, 3], d: [5, 6], plan: true, tip: 'Plan all three before turning. Pieces you don\'t turn stay where they are — follow one edge at a time and say the moves out loud.' },
+  { name: 'Full cross', k: [3, 4], d: [5, 8], tip: 'The whole cross. Start with the easiest edge, build the others around it, and fix the white side with one turn at the end if needed. Aim for 8 moves or fewer.' },
+  { name: 'Full cross — plan first', k: [3, 4], d: [5, 8], plan: true, tip: 'Plan the complete cross during the 15 s inspection, type it in and check it. This is exactly what speedcubers do before every solve.' },
+];
+const COURSE_GOAL = 8;
+const course = { level: 0, hold: 'top', stars: {} };
+try { Object.assign(course, JSON.parse(localStorage.getItem('micube.crosscourse.v1') || '{}'), { level: 0 }); } catch (e) { /* ignore */ }
+const saveCourse = () => { try { localStorage.setItem('micube.crosscourse.v1', JSON.stringify({ hold: course.hold, stars: course.stars })); } catch (e) { /* ignore */ } };
+const courseDone = n => (course.stars[n] || 0) >= COURSE_GOAL;
+const courseOpen = n => n === 1 || courseDone(n - 1);
+// cube frame <-> how you hold it for the cross (white on the bottom = the cube turned over)
+const cView = m => course.hold === 'bottom' ? flipMove(m) : m;
+const xShowAlg = ms => (course.level ? course.hold === 'bottom' : trainOpts.top === 'yellow')
+  ? '(white on the bottom: z2) ' + ms.map(flipMove).join(' ') : ms.join(' ');
+const crossUnsolved = s => CROSS_EDGES.U.filter(e => !pieceSolved(s, e)).length;
+async function courseScramble(L) {
+  // A random scramble with its cross solved, then a short random walk that takes exactly the wanted
+  // white edges out again. The rest of the cube stays scrambled, so the scramble gives nothing away.
+  buildCrossTable();
+  const enc = a => ((a[0] * 24 + a[1]) * 24 + a[2]) * 24 + a[3];
+  let walk = null;
+  for (let tries = 0; tries < 20000 && !walk; tries++) {
+    const len = 1 + Math.floor(Math.random() * 8), ms = [];
+    let st = crossPieces.slice();
+    for (let i = 0; i < len; i++) {
+      let m; do m = ALL_MOVES[Math.floor(Math.random() * ALL_MOVES.length)]; while (ms.length && m[0] === ms[ms.length - 1][0]);
+      ms.push(m); st = st.map(v => edgeMoveTable[m][v]);
+    }
+    const out = st.filter((v, i) => v !== crossPieces[i]).length, dist = crossTable[enc(st)];
+    if (out >= L.k[0] && out <= L.k[1] && dist >= L.d[0] && dist <= L.d[1]) walk = ms;
+  }
+  const scr = (await solver.scramble()).trim(), sol = optimalCross(applyMoves(SOLVED, scr));
+  return collapseMoves(splitAlg(`${scr} ${sol.join(' ')} ${(walk || []).join(' ')}`)).join(' ');
+}
+function courseStars(turns, opt) {
+  const L = COURSE[course.level - 1];
+  return 1 + (turns <= opt + 2 ? 1 : 0) + ((L.plan ? xc.planOk : turns <= opt) ? 1 : 0);
+}
+function courseAward(stars) {
+  const n = course.level, was = courseDone(n);
+  course.stars[n] = (course.stars[n] || 0) + stars; saveCourse();
+  if (!was && courseDone(n)) setTimeout(() => celebrate(n < COURSE.length ? `Level ${n} cleared! 🎉 Level ${n + 1} unlocked` : 'Cross course complete! 🏆'), 400);
+  crossRender(`+${stars} ★ · ${Math.min(course.stars[n], COURSE_GOAL)}/${COURSE_GOAL} for this level. ${courseDone(n) && n < COURSE.length ? 'Next level unlocked — or keep practising here.' : 'Press “New cross scramble” for the next exercise.'}`);
+  if (typeof journeyRender === 'function') journeyRender();
+}
+function courseHeadRender() {
+  const on = !!course.level;
+  $('xCourse').classList.toggle('hidden', !on); $('xFreeIntro').classList.toggle('hidden', on);
+  if (!on) return;
+  const L = COURSE[course.level - 1], st = Math.min(course.stars[course.level] || 0, COURSE_GOAL);
+  $('xLvlName').textContent = `Level ${course.level} · ${L.name}`;
+  $('xLvlStars').textContent = `★ ${st} / ${COURSE_GOAL} stars${courseDone(course.level) ? ' — cleared ✓' : ''}`;
+  $('xLvlProg').style.width = `${(st / COURSE_GOAL) * 100}%`;
+  $('xLvlTip').textContent = L.tip;
+  $('xHold').value = course.hold;
+}
+function courseStart(n) {
+  course.level = n;
+  setMode('train');
+  if (train.set !== 'cross') { train.set = 'cross'; saveTrainOpts(); renderTrainTab(); }
+  xc.phase = 'off'; crossRender(); crossNew();
+}
+/** Your typed plan (as you hold the cube) in the cube's own moves, or an error. */
+function parsePlan(text) {
+  const toks = text.replace(/[’`´]/g, "'").trim().split(/\s+/).filter(Boolean);
+  const bad = toks.find(t => !/^[URFDLB](2|'|2'|'2)?$/.test(t));
+  if (bad) return { err: `“${bad}” isn't a move here — use U D R L F B with ' or 2.` };
+  return { moves: toks.map(t => t.replace("2'", '2').replace("'2", '2')).map(m => (course.level ? course.hold === 'bottom' : trainOpts.top === 'yellow') ? flipMove(m) : m) };
+}
+function planCheck() {
+  const r = parsePlan($('xPlanIn').value), msg = $('xPlanMsg');
+  if (r.err) { msg.className = 'msg bad'; msg.textContent = r.err; return; }
+  if (!r.moves.length) { msg.className = 'msg'; msg.textContent = 'Type your moves first.'; return; }
+  buildCrossTable();
+  let st = crossOf(current);
+  for (const m of r.moves) st = st.map(v => edgeMoveTable[m][v]);
+  const solved = st.every((v, i) => v === crossPieces[i]), left = st.filter((v, i) => v !== crossPieces[i]).length, opt = xc.optimal.length;
+  if (xc.phase === 'ready') { xc.planTried = true; if (solved) xc.planOk = true; }
+  msg.className = 'msg ' + (solved ? 'ok' : 'bad');
+  msg.textContent = solved
+    ? `✓ Your plan solves the cross in ${r.moves.length} move${r.moves.length === 1 ? '' : 's'}${r.moves.length <= opt ? ' — that\'s the shortest possible! 🎯' : ` (shortest: ${opt})`}. Now do it on the cube.`
+    : `✗ Not yet — after your plan ${left} white edge${left === 1 ? ' is' : 's are'} still out of place. Look again and change your plan.`;
+}
+const COLOUR_NAME = { U: 'white', D: 'yellow', F: 'green', B: 'blue', R: 'red', L: 'orange' };
+const SIDE_NAME = { U: 'top', D: 'bottom', F: 'front', B: 'back', R: 'right', L: 'left' };
+function crossHints() {
+  buildCrossTable();
+  const st = crossOf(current), flip = (course.level ? course.hold === 'bottom' : trainOpts.top === 'yellow'), vf = f => flip ? Z2_FACE[f] : f;
+  return crossPieces.map((target, k) => {
+    const colour = COLOUR_NAME[E_FACELET[target >> 1].map(f => SOLVED[f]).find(c => c !== 'U')];
+    const v = st[k];
+    if (v === target) return `<div>✓ <b>white-${colour}</b> is already in place.</div>`;
+    const pos = E_FACELET[v >> 1], faces = pos.map(f => vf(faceOf(f))), whiteSide = vf(faceOf(pos[v & 1]));
+    const layer = faces.includes('U') ? 'top layer' : faces.includes('D') ? 'bottom layer' : 'middle layer';
+    // shortest moves for this edge alone (breadth-first over its 24 places)
+    let path = null, frontier = [[v, []]], seen = new Set([v]);
+    while (frontier.length && !path) {
+      const next = [];
+      for (const [x, ms] of frontier) for (const m of ALL_MOVES) {
+        const y = edgeMoveTable[m][x]; if (seen.has(y)) continue; seen.add(y);
+        if (y === target) { path = ms.concat(m); break; } next.push([y, ms.concat(m)]);
+      }
+      frontier = next;
+    }
+    return `<div><b>white-${colour}</b>: ${layer}, between ${SIDE_NAME[faces[0]]} and ${SIDE_NAME[faces[1]]}, white facing ${SIDE_NAME[whiteSide]} → on its own: <b class="m">${(path || []).map(m => flip ? flipMove(m) : m).join(' ')}</b></div>`;
+  }).join('');
+}
+
 function crossRender(note) {
   $('xAlg').textContent = xc.scramble || '–';
+  courseHeadRender();
+  $('xPlanBox').classList.toggle('hidden', xc.phase !== 'ready');
   $('xSetup').classList.toggle('hidden', xc.phase !== 'setup');
   if (xc.phase === 'setup') { if (xc.busy || !xtrk.active) xtrk.renderMessage('…', 'Calculating…'); else xtrk.renderSteps(); }
-  const def = { off: 'Press “New cross scramble” to start.', setup: 'Apply the scramble.', ready: `Plan your cross${$('xInsp').checked ? ' (15 s)' : ''} — the timer starts on your first turn.`, running: 'Go!', done: '' };
+  const planLvl = course.level && COURSE[course.level - 1].plan;
+  const def = { off: course.level ? 'Press “New cross scramble” for the first exercise.' : 'Press “New cross scramble” to start.', setup: 'Apply the scramble.',
+    ready: planLvl ? 'Plan first: type your moves and press “Check plan”. When it\'s right, do it on the cube — the timer starts on your first turn.'
+      : `Plan your cross${$('xInsp').checked ? ' (15 s)' : ''} — the timer starts on your first turn. You can type your plan above to check it.`, running: 'Go!', done: '' };
   $('xNote').textContent = note || def[xc.phase] || '';
   $('xCount').textContent = xStats.n;
   $('xAvgMoves').textContent = xStats.n ? `${(xStats.moves / xStats.n).toFixed(1)} (${(xStats.optimal / xStats.n).toFixed(1)})` : '–';
@@ -2953,7 +3155,7 @@ function finishTrain(t) {
   const ok = judgeLook(c, train.rec.length, gaps);
   addCaseEvent(c.id, { d: Date.now(), src: 'train', ok: ok ? 1 : 0, t, n: train.rec.length });
   if (ok) sfx.good(); else sfx.bad();
-  checkBadges();
+  checkBadges(); xpCheck();
   train.phase = 'done';
   $('trTimer').textContent = fmt(t);
   renderTrainer(`${fmt(t)} · ${train.rec.length} turns · ${ok ? 'one-look ✓' : 'not one-look (pause or extra turns)'} — next case…`);
@@ -3138,6 +3340,7 @@ tu.on = false;
 const tuSave = () => {
   try {
     localStorage.setItem('micube.turns.v1', JSON.stringify(tuStats));
+    if (typeof xpCheck === 'function') setTimeout(xpCheck, 0);
     localStorage.setItem('micube.turnsOpts.v1', JSON.stringify({ levels: tu.levels, grip: tu.grip, meaning: tu.meaning }));
   } catch (e) { /* ignore */ }
 };
@@ -4170,6 +4373,8 @@ function setMode(m) {
   $('tab-vs').classList.toggle('hidden', m !== 'vs');
   $('tab-turns').classList.toggle('hidden', m !== 'turns');
   $('tab-learn').classList.toggle('hidden', m !== 'learn');
+  $('tab-journey').classList.toggle('hidden', m !== 'journey');
+  if (m === 'journey') journeyRender();
   if (m !== 'turns' && tu.on) { tu.on = false; clearTimeout(tu.timer); }
   if (m !== 'turns' && rec.on) recStop();
   try { localStorage.setItem('micube.tab', m); } catch (e) { /* ignore */ }
@@ -4771,6 +4976,114 @@ const sfx = {
   fanfare() { this.tone([523, 659, 784, 1047, 1319], { dur: 0.4, type: 'triangle', gap: 0.1, vol: 0.12 }); },
 };
 
+/* ----------------------------- Journey: map, challenges and XP -------------
+ * Challenges are read from what you already do in the app (no separate bookkeeping), so all
+ * existing progress counts. XP is derived from the same numbers. */
+const bestTime = () => { const t = solves.map(effTime).filter(x => isFinite(x) && x >= 3000); return t.length ? Math.min(...t) : Infinity; };
+const learnedCount = ids => ids.filter(id => CASE_BY_ID.has(id) && caseStatus(id) === 'learned').length;
+const seenSteps = m => Object.keys((learn.seen && learn.seen[m]) || {}).length;
+function goTrain(set, id) { setMode('train'); train.set = set; saveTrainOpts(); if (id) selectedCase = id; renderTrainTab(); }
+function goLearn(m) { learn.method = m; learn.step = 0; setMode('learn'); }
+function goTurns() { setMode('turns'); document.querySelector('#turnsSeg [data-tp="practice"]').click(); }
+const JOURNEY = [
+  { world: 'First steps', icon: '🌱', nodes: [
+    { id: 'turns20', e: '🔤', t: 'Learn the turns', d: 'Get 20 turns right in Turns → Notation practice.', p: () => [tuStats.correct, 20], go: goTurns },
+    { id: 'streak10', e: '🔥', t: 'Turn streak', d: 'Do 10 turns in a row without a mistake in notation practice.', p: () => [tuStats.best, 10], go: goTurns },
+    { id: 'readbeg', e: '📖', t: 'Read the beginner method', d: 'Open all 8 steps of the beginner method in the Learn tab.', p: () => [seenSteps('beginner'), 8], go: () => goLearn('beginner') },
+    { id: 'guide', e: '🌼', t: 'First solve', d: 'Solve the cube with the live beginner guide in the Guide tab.', p: () => [hasBadge('guide_solved') ? 1 : 0, 1], go: () => setMode('guide') },
+  ] },
+  { world: 'Cross planning', icon: '✚', nodes: COURSE.map((L, i) => ({ id: 'x' + (i + 1), cross: i + 1, e: L.plan ? '🧠' : '✚', t: L.name, d: L.tip,
+    p: () => [Math.min(course.stars[i + 1] || 0, COURSE_GOAL), COURSE_GOAL], go: () => courseStart(i + 1) })) },
+  { world: 'Beginner algorithms', icon: '🐟', nodes: [
+    { id: 'fish', e: '🐟', t: 'The fish', d: 'Learn the fish algorithm in the trainer (Algorithms → Beginner).', p: () => [learnedCount([begGrip === 'white' ? 'b-fish-w' : 'b-fish']), 1], go: () => goTrain('beg', begGrip === 'white' ? 'b-fish-w' : 'b-fish') },
+    { id: 'headl', e: '🚗', t: 'Headlights', d: 'Learn the headlights algorithm in the trainer.', p: () => [learnedCount(['b-headlights']), 1], go: () => goTrain('beg', 'b-headlights') },
+    { id: 'uperm', e: '↔️', t: 'U-perm', d: 'Learn the U-perm with the middle layer.', p: () => [learnedCount(['b-uperm']), 1], go: () => goTrain('beg', 'b-uperm') },
+    { id: 'begall', e: '🎓', t: 'All beginner algorithms', d: 'Learn every beginner case in the trainer.', p: () => [learnedCount(CASES.beg.map(c => c.id)), CASES.beg.length], go: () => goTrain('beg') },
+  ] },
+  { world: 'Speed', icon: '⏱️', nodes: [
+    { id: 'solve1', e: '🧊', t: 'First timed solve', d: 'Do a solve in the Timer tab.', p: () => [Math.min(solves.length, 1), 1], go: () => setMode('timer') },
+    { id: 'solve10', e: '🔟', t: '10 timed solves', d: 'Do 10 solves in the Timer tab.', p: () => [solves.length, 10], go: () => setMode('timer') },
+    { id: 'sub120', e: '🐢', t: 'Under 2 minutes', d: 'A timed solve under 2:00.', p: () => [bestTime() < 120000 ? 1 : 0, 1], go: () => setMode('timer') },
+    { id: 'sub60', e: '⏱️', t: 'Under a minute', d: 'A timed solve under 1:00.', p: () => [bestTime() < 60000 ? 1 : 0, 1], go: () => setMode('timer') },
+  ] },
+  { world: 'Speedcubing (CFOP)', icon: '🚀', nodes: [
+    { id: 'readcfop', e: '📘', t: 'Read CFOP', d: 'Open all 6 CFOP steps in the Learn tab.', p: () => [seenSteps('cfop'), 6], go: () => goLearn('cfop') },
+    { id: 'oll2', e: '🟨', t: '2-look OLL', d: 'Learn the 9 algorithms of 2-look OLL (OLL 21–27, 44, 45).', p: () => [learnedCount(['oll-21', 'oll-22', 'oll-23', 'oll-24', 'oll-25', 'oll-26', 'oll-27', 'oll-44', 'oll-45']), 9], go: () => goTrain('oll') },
+    { id: 'pll2', e: '🔄', t: '2-look PLL', d: 'Learn the 6 algorithms of 2-look PLL (an A-perm, Y, Ua, Ub, H, Z).', p: () => [Math.min(learnedCount(['aa', 'ab']), 1) + learnedCount(['y', 'ua', 'ub', 'h', 'z']), 6], go: () => goTrain('pll') },
+    { id: 'sub30', e: '⚡', t: 'Under 30 seconds', d: 'A timed solve under 30 s.', p: () => [bestTime() < 30000 ? 1 : 0, 1], go: () => setMode('timer') },
+  ] },
+  { world: 'Master', icon: '🏆', nodes: [
+    { id: 'roux', e: '🧱', t: 'Discover Roux', d: 'Open all 7 Roux steps in the Learn tab.', p: () => [seenSteps('roux'), 7], go: () => goLearn('roux') },
+    { id: 'solve100', e: '💯', t: '100 solves', d: 'Do 100 timed solves.', p: () => [solves.length, 100], go: () => setMode('timer') },
+    { id: 'sub20', e: '🚀', t: 'Under 20 seconds', d: 'A timed solve under 20 s.', p: () => [bestTime() < 20000 ? 1 : 0, 1], go: () => setMode('timer') },
+  ] },
+];
+const nodeDone = n => { const [a, b] = n.p(); return a >= b; };
+function xpTotal() {
+  const nodes = JOURNEY.flatMap(w => w.nodes);
+  const stars = Object.values(course.stars || {}).reduce((a, b) => a + b, 0);
+  const learned = Object.values(CASES).flat().filter(c => caseStatus(c.id) === 'learned').length;
+  return stars * 10 + nodes.filter(nodeDone).length * 50 + learned * 15 + solves.length * 2 + (tuStats.correct || 0);
+}
+/** Player level from XP: level n → n+1 needs 100 + 50·(n−1) XP. */
+function xpLevel(xp) { let lvl = 1, need = 100; while (xp >= need) { xp -= need; lvl++; need = 100 + 50 * (lvl - 1); } return { lvl, into: xp, need }; }
+let xpShown = null;
+function xpCheck() {
+  try {
+    const xp = xpTotal();
+    if (xpShown === null) { xpShown = Number(localStorage.getItem('micube.xp.v1')) || xp; }
+    if (xp > xpShown) {
+      const before = xpLevel(xpShown).lvl, after = xpLevel(xp).lvl, el = $('xpPop');
+      el.textContent = `+${xp - xpShown} XP`; el.classList.add('show'); clearTimeout(xpCheck.t); xpCheck.t = setTimeout(() => el.classList.remove('show'), 1800);
+      if (after > before) setTimeout(() => celebrate(`Level up! You're level ${after} 🎉`), 700);
+    }
+    xpShown = xp; localStorage.setItem('micube.xp.v1', String(xp));
+  } catch (e) { /* stats not ready yet */ }
+}
+let jSel = null;
+function journeyRender() {
+  xpCheck();
+  if (mode !== 'journey') return;
+  const xp = xpTotal(), L = xpLevel(xp), all = JOURNEY.flatMap(w => w.nodes);
+  $('jLevel').textContent = L.lvl;
+  $('jTitle').textContent = `Level ${L.lvl}`;
+  $('jXpBar').style.width = `${(L.into / L.need) * 100}%`;
+  const stars = Object.values(course.stars || {}).reduce((a, b) => a + b, 0);
+  $('jXpText').textContent = `${L.into} / ${L.need} XP to level ${L.lvl + 1} · ${xp} XP in total · ${all.filter(nodeDone).length}/${all.length} challenges · ★ ${stars}`;
+  // winding path: nodes zig-zag down the page, a banner starts every world
+  const W = $('jMap').clientWidth || 360, X = [50, 76, 50, 24], rows = [];
+  let y = 10, k = 0, html = '';
+  const nowNode = all.find(n => !nodeDone(n) && (!n.cross || courseOpen(n.cross)));
+  for (const w of JOURNEY) {
+    html += `<div class="j-world" style="top:${y}px"><span>${w.icon} ${w.world}</span></div>`; y += 56;
+    for (const n of w.nodes) {
+      const x = X[k++ % 4], [a, b] = n.p(), done = a >= b, locked = n.cross && !courseOpen(n.cross);
+      const cls = done ? 'done' : n === nowNode ? 'now' : locked ? 'locked' : '';
+      const extra = n.cross ? `<div class="st">${'★'.repeat(Math.round((Math.min(a, b) / b) * 3))}<span style="opacity:.3">${'★'.repeat(3 - Math.round((Math.min(a, b) / b) * 3))}</span></div>`
+        : `<div class="p">${done ? 'done ✓' : b > 1 ? `${Math.min(a, b)} / ${b}` : 'to do'}</div>`;
+      html += `<button class="j-node ${cls}" data-n="${n.id}" style="left:${x}%;top:${y}px"><div class="j-dot">${locked ? '🔒' : done && !n.cross ? '✓' : n.e}</div><div class="t">${n.t}</div>${extra}</button>`;
+      rows.push([x, y + 31]); y += 118;
+    }
+  }
+  let d = '';
+  rows.forEach(([x, yy], i) => { const px = x / 100 * W; if (!i) d = `M${px} ${yy}`; else { const [x0, y0] = rows[i - 1], p0 = x0 / 100 * W; d += ` C${p0} ${(y0 + yy) / 2} ${px} ${(y0 + yy) / 2} ${px} ${yy}`; } });
+  $('jMap').style.height = `${y}px`;
+  $('jMap').innerHTML = `<svg class="path" viewBox="0 0 ${W} ${y}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="color-mix(in srgb, var(--accent) 45%, transparent)" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/></svg>` + html;
+  journeyDetail();
+}
+function journeyDetail() {
+  const n = jSel && JOURNEY.flatMap(w => w.nodes).find(x => x.id === jSel), box = $('jDetail');
+  box.classList.toggle('hidden', !n); if (!n) return;
+  const [a, b] = n.p(), locked = n.cross && !courseOpen(n.cross);
+  box.innerHTML = `<div class="big">${n.e}</div><div style="flex:1;min-width:0"><div class="j-title" style="margin:0">${n.cross ? `Level ${n.cross} · ` : ''}${n.t}</div>
+    <div class="msg" style="margin:2px 0 0">${n.d}</div><div class="msg" style="margin:4px 0 0">${a >= b ? 'Done ✓' : `Progress: ${Math.min(a, b)} / ${b}${n.cross ? ' stars' : ''}`}</div></div>
+    <button class="primary" id="jGo" ${locked ? 'disabled' : ''}>${locked ? '🔒 Clear the level before' : n.cross ? (a >= b ? 'Practise again' : 'Play') : 'Go'}</button>`;
+}
+$('jMap').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; jSel = b.dataset.n; journeyDetail(); $('jDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+$('jDetail').addEventListener('click', e => { if (e.target.id !== 'jGo') return; const n = JOURNEY.flatMap(w => w.nodes).find(x => x.id === jSel); if (n) n.go(); });
+window.addEventListener('resize', () => { if (mode === 'journey') { clearTimeout(journeyRender.t); journeyRender.t = setTimeout(journeyRender, 150); } });
+
 function toast(text, ms = 2600) {
   const el = $('toast');
   el.textContent = text; el.classList.add('show');
@@ -4838,6 +5151,12 @@ $('btnSettings').addEventListener('click', () => {
 $('patGrid').onclick = e => { const b = e.target.closest('[data-pat]'); if (b) startPattern(PATTERNS.find(x => x.id === b.dataset.pat)); };
 $('misReplay').onclick = replayMistake;
 $('misClose').onclick = hideMistake;
+$('xPlanCheck').onclick = planCheck;
+$('xPlanIn').addEventListener('keydown', e => { if (e.key === 'Enter') planCheck(); e.stopPropagation(); });
+$('xHintBtn').onclick = () => { const h = $('xHints'); h.innerHTML = crossHints(); h.classList.toggle('hidden'); };
+$('xHold').onchange = e => { course.hold = e.target.value; saveCourse(); if (xc.phase === 'ready' && !$('xHints').classList.contains('hidden')) $('xHints').innerHTML = crossHints(); };
+$('xToMap').onclick = () => setMode('journey');
+$('xOpenCourse').onclick = e => { e.preventDefault(); setMode('journey'); };
 $('xNew').onclick = crossNew;
 
 // Any cube view: a press starts a rotation, never a text selection or a browser drag-and-drop.
@@ -6024,7 +6343,7 @@ if (typeof Cube === 'undefined') {
   let saved = 'guide';
   try { saved = localStorage.getItem('micube.tab') || 'guide'; } catch (e) { /* ignore */ }
   buildCases();
-  setMode(['timer', 'train', 'vs', 'turns', 'learn'].includes(saved) ? saved : 'guide');
+  setMode(['timer', 'train', 'vs', 'turns', 'learn', 'journey'].includes(saved) ? saved : 'guide');
   solver.init();
   autoReconnect();
   acctInit();
