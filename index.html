@@ -2594,7 +2594,7 @@ function finishSolve(total) {
   $('timer').textContent = fmt(total);
   renderStats(); renderHistory(); renderDetail();
   checkBadges();
-  if (acct.session && acct.profile && (!acct.profile.best_single || effTime(solve) < acct.profile.best_single)) loadProfile().then(() => { renderAcctChip(); renderLeaderboards(true); }).catch(() => {});
+  if (acct.session && acct.profile && effTime(solve) >= 3000 && (!acct.profile.best_single || effTime(solve) < acct.profile.best_single)) loadProfile().then(() => { renderAcctChip(); renderLeaderboards(true); }).catch(() => {});
   renderTimer(`Solved in ${fmt(total)}. Next scramble…`);
   setTimeout(() => { if (timer.phase === 'idle' && mode === 'timer') newScramble(); }, 800);
 }
@@ -5420,7 +5420,8 @@ async function loadProfile() {
   acct.profile = prof || null;
   acct.server = new Set((bdg || []).map(x => x.badge).filter(id => ONLINE_BADGES.has(id)));
   // keep the best single online up to date
-  const t = solves.map(effTime).filter(isFinite), best = t.length ? Math.min(...t) : null;
+  // (times under 3 s are refused by the server — a mis-tracked solve must not block the real best time)
+  const t = solves.map(effTime).filter(x => isFinite(x) && x >= 3000), best = t.length ? Math.min(...t) : null;
   if (acct.profile && best && (!acct.profile.best_single || best < acct.profile.best_single)) {
     const { error } = await db.from('profiles').update({ best_single: Math.round(best) }).eq('id', uid);
     if (!error) acct.profile.best_single = Math.round(best);
