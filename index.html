@@ -6558,6 +6558,9 @@ $('avatarPick').onclick = async e => {
   const db = await sb();
   const { error } = await db.from('profiles').update({ avatar: b.dataset.a }).eq('id', acct.profile.id);
   if (!error) { acct.profile.avatar = b.dataset.a; $('avatarPick').classList.add('hidden'); renderAcctChip(); renderAccount(); renderLeaderboards(true); }
+  else $('pfMsg').textContent = /avatar_allowed|check constraint/i.test(error.message || '')
+    ? 'This avatar can\'t be saved yet: the database doesn\'t know the new avatars. (Site owner: run supabase/setup.sql again in Supabase.)'
+    : 'Could not save the avatar: ' + error.message;
 };
 $('pfSave').onclick = async () => {
   const name = $('pfName').value.trim();
