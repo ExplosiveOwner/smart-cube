@@ -404,6 +404,22 @@
   @keyframes jbob { 50% { transform: translateY(-4px); } }
   @media (prefers-reduced-motion: reduce) { #tab-journey .bar > div::after, #xCourse .bar > div::after, .lvl-burst, .j-node.now .j-dot { animation: none; } }
   @media (max-width: 700px) { .lvl-mini { display: none; } .lvl-chip { padding: 4px 8px; } }
+  .j-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; font-size: 18px; }
+  .j-badges span { cursor: help; } .j-badges .off { filter: grayscale(1); opacity: .3; }
+  .quest { display: flex; align-items: center; gap: 12px; margin: -4px 0 14px; padding: 9px 12px; border-radius: 14px; background: var(--panel2);
+    border: 1px solid color-mix(in srgb, #f2a600 35%, var(--line)); }
+  .quest.here { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel2)); }
+  .q-ico { font-size: 26px; flex: none; }
+  .q-main { flex: 1; min-width: 0; }
+  .q-cap { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .quest.here .q-cap { color: var(--accent); }
+  .q-t { font-weight: 800; font-size: 15px; }
+  .q-d { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q-prog { display: flex; align-items: center; gap: 8px; width: 150px; flex: none; font-weight: 800; font-size: 13px; }
+  .q-prog .bar { flex: 1; margin: 0; }
+  .quest .primary { flex: none; padding: 6px 12px; }
+  .q-map { flex: none; width: 34px; height: 32px; font-size: 16px; }
+  @media (max-width: 700px) { .q-d { display: none; } .q-prog { width: 90px; } .quest { gap: 8px; padding: 8px 10px; } .quest .primary { padding: 5px 9px; font-size: 12px; } }
   /* Journey map */
   .j-head { display: flex; gap: 14px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
   .j-level { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff;
@@ -435,7 +451,17 @@
   .j-node:hover .j-dot { transform: scale(1.07); }
   .j-node.done .j-dot { background: #00b894; border-color: #00b894; color: #fff; font-weight: 800; }
   .j-node.now .j-dot { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); animation: jpulse 1.6s ease-in-out infinite; }
-  .j-node.locked .j-dot { font-size: 18px; opacity: .6; }
+  .j-node.locked .j-dot { filter: grayscale(1); opacity: .55; position: relative; }
+  .j-dot { position: relative; }
+  .j-lock { position: absolute; right: -4px; bottom: -4px; font-size: 14px; font-style: normal; background: var(--panel); border-radius: 50%; width: 22px; height: 22px;
+    display: grid; place-items: center; border: 1px solid var(--line); filter: none; }
+  .j-card-row .big { position: relative; }
+  .j-locked-ico { filter: grayscale(1); opacity: .6; }
+  .j-avatars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .j-av-cap { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .j-av { font-size: 20px; position: relative; cursor: help; }
+  .j-av.off { filter: grayscale(1); opacity: .4; }
+  .j-av small { font-size: 9px; font-weight: 800; position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); white-space: nowrap; color: var(--muted); }
   .j-node.locked .t { color: var(--muted); }
   .j-node .t { font-size: 12px; font-weight: 700; margin-top: 5px; line-height: 1.2; }
   .j-node .p { font-size: 11px; color: var(--muted); }
@@ -697,14 +723,15 @@
 
   <section>
     <div class="tabs">
-      <button data-tab="guide" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Guide</button>
       <button data-tab="journey"><svg viewBox="0 0 24 24"><path d="M5 20c0-4 4-4 4-8s-4-4-4-8"/><circle cx="5" cy="4" r="1.6"/><circle cx="9" cy="12" r="1.6"/><path d="M14 20l3-4 3 4z"/><path d="M17 16V9"/><path d="M17 9l3 1.5L17 12"/></svg>Journey</button>
+      <button data-tab="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Guide</button>
       <button data-tab="learn"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 11h6"/></svg>Learn</button>
       <button data-tab="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Timer</button>
       <button data-tab="train"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Algorithms</button>
       <button data-tab="turns"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>Turns</button>
       <button data-tab="vs"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><path d="M2 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5a5 5 0 0 1 6.5 5.5"/></svg>1v1</button>
     </div>
+    <div class="quest hidden" id="questBar"></div>
     <div id="solverStatus" class="msg" style="margin-top:0">Loading solver&hellip;</div>
 
     <!-- Guided solve -->
@@ -847,6 +874,8 @@
           <div class="bar"><div id="jXpBar"></div></div>
           <div class="msg" id="jXpText" style="margin:4px 0 0"></div>
           <div class="msg" id="jReward" style="margin:2px 0 0"></div>
+          <div class="j-badges" id="jBadges"></div>
+          <div class="j-avatars" id="jAvatars"></div>
         </div>
       </div>
       <details class="j-parts"><summary>Where your XP comes from</summary><div id="jXpParts"></div>
@@ -4453,6 +4482,7 @@ function setMode(m) {
   $('tab-learn').classList.toggle('hidden', m !== 'learn');
   $('tab-journey').classList.toggle('hidden', m !== 'journey');
   if (m === 'journey') journeyRender();
+  questRender();
   if (m !== 'turns' && tu.on) { tu.on = false; clearTimeout(tu.timer); }
   if (m !== 'turns' && rec.on) recStop();
   try { localStorage.setItem('micube.tab', m); } catch (e) { /* ignore */ }
@@ -5159,7 +5189,7 @@ function jEvent(type, d = {}) {
     }
   }
   jCheck();
-  clearTimeout(jEvent.t); jEvent.t = setTimeout(() => { xpCheck(); if (mode === 'journey') journeyRender(); }, 250);
+  clearTimeout(jEvent.t); jEvent.t = setTimeout(() => { xpCheck(); questRender(); if (mode === 'journey') journeyRender(); }, 250);
 }
 /** Complete the current challenge (and only that one) when its goal is reached. */
 function jCheck() {
@@ -5229,6 +5259,10 @@ function journeyRender() {
   $('jLevel').textContent = L.lvl; $('jTitle').textContent = `Level ${L.lvl}`;
   $('jXpBar').style.width = `${(L.into / L.need) * 100}%`;
   $('jXpText').textContent = `${L.into} / ${L.need} XP to level ${L.lvl + 1} · ${xp} XP in total · ${doneN}/${JNODES.length} challenges`;
+  $('jBadges').innerHTML = BADGES.map(b => `<span class="${hasBadge(b.id) ? '' : 'off'}" title="${b.name}: ${b.desc}${hasBadge(b.id) ? ' ✓' : ' (+100 XP)'}">${b.e}</span>`).join('');
+  $('jAvatars').innerHTML = '<span class="j-av-cap">Avatars</span>' + AVATAR_UNLOCKS.map(u => L.lvl >= u.lvl
+    ? `<span class="j-av" title="Unlocked at level ${u.lvl} — pick it in your account">${u.a}</span>`
+    : `<span class="j-av off" title="Reach level ${u.lvl} to unlock">${u.a}<small>Lv ${u.lvl}</small></span>`).join('');
   const nx = AVATAR_UNLOCKS.find(u => u.lvl > L.lvl);
   $('jReward').innerHTML = nx ? `🎁 Next reward: avatar <b style="font-size:16px">${nx.a}</b> at level ${nx.lvl}` : '🎁 All avatars unlocked!';
   $('jXpParts').innerHTML = xpParts().map(([k, v]) => `<div><span>${k}</span><b>${v} XP</b></div>`).join('');
@@ -5249,7 +5283,7 @@ function journeyRender() {
       const gi = first + i, done = nodeIsDone(n), now = gi === J.idx, locked = gi > J.idx, prog = nodeProgress(n);
       const sub = done ? (n.cross ? '★★★' : 'done ✓') : now ? `${Math.min(prog, n.need)} / ${n.need}` : `+${n.xp} XP`;
       return `<button class="j-node ${done ? 'done' : now ? 'now' : locked ? 'locked' : ''}" data-n="${n.id}" style="left:${pts[i][0]}%;top:${pts[i][1] - 34}px">
-        ${now ? '<div class="j-flag">YOU ARE HERE</div>' : ''}<div class="j-dot">${done ? '✓' : locked ? '🔒' : n.e}</div><div class="t">${n.t}</div><div class="p">${sub}</div></button>`;
+        ${now ? '<div class="j-flag">YOU ARE HERE</div>' : ''}<div class="j-dot">${done ? '✓' : n.e}${locked ? '<i class="j-lock">🔒</i>' : ''}</div><div class="t">${n.t}</div><div class="p">${sub}</div></button>`;
     }).join('');
     return `<div class="j-world-card${worldOpen ? '' : ' locked'}">
       <div class="j-world-head"><div><div class="j-wnum">World ${wi + 1}</div><div class="j-wname">${w.icon} ${w.name}</div><div class="msg" style="margin:2px 0 0">${w.desc}</div></div>
@@ -5260,7 +5294,7 @@ function journeyRender() {
 }
 function jCard(n, isNext) {
   const prog = Math.min(nodeProgress(n), n.need), locked = !nodeUnlocked(n), done = nodeIsDone(n);
-  return `<div class="j-card-row"><div class="big">${locked ? '🔒' : n.e}</div><div style="flex:1;min-width:0">
+  return `<div class="j-card-row"><div class="big${locked ? ' j-locked-ico' : ''}">${n.e}${locked ? '<i class="j-lock">🔒</i>' : ''}</div><div style="flex:1;min-width:0">
       <div class="j-cap">${isNext ? 'Your next challenge' : `World ${n.world + 1} · ${WORLDS[n.world].name}`}</div>
       <div class="j-title" style="margin:0">${n.cross ? `Level ${n.cross} · ` : ''}${n.t} <span class="j-xp">+${n.xp} XP</span></div>
       <div class="msg" style="margin:2px 0 6px">${n.d}</div>
@@ -5269,6 +5303,29 @@ function jCard(n, isNext) {
         : `<div class="bar"><div style="width:${(prog / n.need) * 100}%"></div></div><div class="msg" style="margin:4px 0 0">${prog} / ${n.need}${n.cross ? ' stars' : ''}</div>`}
     </div>${locked ? '' : `<button class="primary" data-go="${n.id}">${done ? (n.cross ? 'Practise' : 'Open') : n.cross ? 'Play' : 'Go'}</button>`}</div>`;
 }
+/* The current challenge on every tab, so each tool visibly feeds the same progression. */
+const TAB_OF_EVENT = { move: 'guide', turnCorrect: 'turns', learnStep: 'learn', guideSolved: 'guide', trainOk: 'train', recogSolved: 'train', solve: 'timer', vsWin: 'vs' };
+const TAB_NAME = { guide: 'Guide', learn: 'Learn', timer: 'Timer', train: 'Algorithms', turns: 'Turns', vs: '1v1', journey: 'Journey' };
+const nodeTab = n => n.cross ? 'train' : TAB_OF_EVENT[n.ev] || 'journey';
+function questRender() {
+  const bar = $('questBar'), n = JNODES[J.idx];
+  bar.classList.toggle('hidden', mode === 'journey' || !n);
+  if (mode === 'journey' || !n) return;
+  const prog = Math.min(nodeProgress(n), n.need), here = nodeTab(n) === mode;
+  bar.classList.toggle('here', here);
+  bar.innerHTML = `<span class="q-ico">${n.e}</span>
+    <div class="q-main"><div class="q-cap">${here ? 'Current challenge' : 'Next challenge'} · World ${n.world + 1}</div>
+      <div class="q-t">${n.cross ? `Level ${n.cross} · ` : ''}${n.t} <span class="j-xp">+${n.xp} XP</span></div>
+      ${here ? `<div class="q-d">${n.d}</div>` : ''}</div>
+    ${here ? `<div class="q-prog"><div class="bar"><div style="width:${(prog / n.need) * 100}%"></div></div><span>${prog}/${n.need}</span></div>`
+      : `<button class="primary" id="questGo">${n.cross ? 'Play' : `Go to ${TAB_NAME[nodeTab(n)]}`} →</button>`}
+    <button class="icon-btn q-map" id="questMap" title="Open the Journey map" aria-label="Open the Journey map">🗺</button>`;
+}
+$('questBar').addEventListener('click', e => {
+  if (e.target.closest('#questMap')) { setMode('journey'); return; }
+  if (e.target.closest('#questGo')) { const n = JNODES[J.idx]; if (n) n.go(); }
+});
+
 function journeyDetail() {
   const n = jSel && JNODES.find(x => x.id === jSel), box = $('jDetail');
   box.classList.toggle('hidden', !n || n === JNODES[J.idx]);
@@ -6638,7 +6695,7 @@ if (typeof Cube === 'undefined') {
   render(current);
   renderGuide();
   let saved = 'guide';
-  try { saved = localStorage.getItem('micube.tab') || 'guide'; } catch (e) { /* ignore */ }
+  try { saved = localStorage.getItem('micube.tab') || 'journey'; } catch (e) { /* ignore */ }
   buildCases();
   setMode(['timer', 'train', 'vs', 'turns', 'learn', 'journey'].includes(saved) ? saved : 'guide');
   solver.init();
