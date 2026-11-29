@@ -349,6 +349,10 @@
   #featureText, #featureContact { width: 100%; font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line);
     border-radius: 10px; padding: 10px; margin-top: 8px; resize: vertical; }
   @media (max-width: 700px) { .site-foot { padding-bottom: calc(86px + env(safe-area-inset-bottom)); justify-content: center; } }
+  .recog-box { display: flex; gap: 14px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 10px; min-height: 120px; }
+  .recog-box .tr-name { font-size: 20px; }
+  .recog-box .tr-alg { font-size: 17px; }
+  #btnRecog.on { background: var(--accent); color: #fff; border-color: transparent; }
   /* Algorithm recorder */
   .rec-box { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-height: 84px;
     font: 600 20px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-spacing: 4px; overflow-wrap: anywhere; }
@@ -949,6 +953,7 @@
           <h3 style="margin:0">Trainer</h3>
           <div class="row">
             <button id="btnSkip" class="hidden">Skip case</button>
+            <button id="btnRecog" title="Scramble the cube yourself and solve it — the app names the yellow pattern and its algorithm">🔍 Recognise</button>
             <button class="primary" id="btnTrain" disabled>Start training</button>
           </div>
         </div>
@@ -956,6 +961,10 @@
           <label>Cases <select id="trPick"><option value="smart">Not learned first</option><option value="all">All cases</option><option value="star">Starred only</option></select></label>
           <label>Hold <select id="trTop"><option value="yellow">Yellow on top</option><option value="white">White on top</option></select></label>
           <label class="chk"><input type="checkbox" id="trHide"> Hide algorithm</label>
+        </div>
+        <div id="recogPanel" class="hidden">
+          <div class="msg" style="margin-top:8px">Scramble the cube yourself, any way you like, and solve it. When you reach the last layer, the pattern of yellow squares is recognised here with its algorithm.</div>
+          <div class="recog-box" id="recogBox"></div>
         </div>
         <div id="trActive" class="hidden">
           <div class="tr-case">
@@ -3041,14 +3050,56 @@ function renderCaseDetail() {
   $('cdReset').onclick = () => { if (!confirm('Reset progress for this case?')) return; progOf(c.id).ev = []; saveProg(); renderCaseDetail(); renderCaseGrid(); renderLegend(); };
 }
 
+/* Recognise mode: you scramble and solve on your own; the last-layer pattern is named live with its algorithm. */
+const recog = { on: false };
+function recogRender() {
+  const box = $('recogBox'), set = train.set;
+  $('btnRecog').classList.toggle('on', recog.on);
+  $('recogPanel').classList.toggle('hidden', !recog.on);
+  if (!recog.on) return;
+  const say = (title, text, pic = '') => { box.innerHTML = `${pic}<div style="min-width:0"><div class="tr-name">${title}</div>${text}</div>`; };
+  if (current === SOLVED) { say('Solved! 🎉', '<div class="msg">Scramble the cube any way you like, then solve it again.</div>'); return; }
+  if (set === 'beg') {
+    const plan = beginnerPlan(current, begGrip, begLL);
+    if (!plan || plan.stage < 5) {
+      say('Solve the first two layers', `<div class="msg">${plan ? `You're at ${plan.title.replace(/^Step (\d) · /, 'step $1: ')}. ` : ''}The yellow pattern is recognised once the first two layers are done.</div>`); return;
+    }
+    const alg = begGrip === 'white' ? flipAlgText(plan.alg) : plan.alg;
+    say(plan.title, `<div class="tr-alg">${escapeHtml(alg || '–')}</div><div class="msg" style="margin-top:6px">${plan.text || ''}</div>`); return;
+  }
+  // OLL / PLL (also from the F2L tab): find the side with a finished cross and first two layers
+  const X = [...FACES].find(f => crossDone(current, f) && slotCount(current, f) === 4);
+  if (!X) { say('Solve the cross and the first two layers', '<div class="msg">As soon as F2L is done, the yellow pattern is recognised here.</div>'); return; }
+  const Y = OPP[X], kind = faceDone(current, Y) ? 'pll' : 'oll';
+  const id = recognize(kind, current, X);
+  if (id === 'skip' || !id) {
+    say(kind === 'pll' ? 'Almost solved' : 'OLL skip!', `<div class="msg">${kind === 'pll' ? 'Just turn the last layer to finish.' : 'The yellow side is already done — on to PLL.'}</div>`); return;
+  }
+  const c = CASE_BY_ID.get(id);
+  if (recog.caseId !== id) { recog.caseId = id; recog.revealed = false; }
+  const hide = trainOpts.hide && !recog.revealed;
+  say(`${kind.toUpperCase()}: ${caseLabel(c)} <span class="st-dot st-${caseStatus(c.id)}" style="font-size:13px;font-weight:400;color:var(--muted)">${STATUS_TEXT[caseStatus(c.id)]}</span>`,
+    `<div class="tr-alg${hide ? ' hid' : ''}" id="recogAlg" style="cursor:pointer">${hide ? 'Do you remember it? Tap to reveal' : escapeHtml(prettyAlg(prefAlg(c)))}</div><div class="msg" style="margin-top:6px">Turn the last layer until it looks like the picture (${trainOpts.top} on top, green in front), then do the algorithm.</div>`,
+    `<div class="diag big">${diagramHTML(c)}</div>`);
+}
+$('recogBox').addEventListener('click', e => { if (e.target.id === 'recogAlg') { recog.revealed = true; recogRender(); } });
+$('trHide').addEventListener('change', () => recogRender());
+$('btnRecog').onclick = () => {
+  recog.on = !recog.on;
+  if (recog.on && train.phase !== 'off') stopTraining();
+  $('btnTrain').classList.toggle('hidden', recog.on);
+  recogRender();
+};
+
 function renderTrainTab() {
   document.querySelectorAll('#setSeg button').forEach(b => b.classList.toggle('active', b.dataset.set === train.set));
+  $('btnRecog').classList.toggle('hidden', train.set === 'cross');
   const cross = train.set === 'cross';
   for (const id of ['caseTrainer', 'casesTitle', 'caseGrid', 'legend']) $(id).classList.toggle('hidden', cross);
   $('crossPanel').classList.toggle('hidden', !cross);
   if (cross) { $('caseDetail').classList.add('hidden'); crossRender(); return; }
   $('trPick').value = trainOpts.pick; $('trTop').value = train.set === 'beg' ? begGrip : trainOpts.top; $('trHide').checked = trainOpts.hide;
-  renderLegend(); renderCaseGrid(); renderCaseDetail(); renderTrainer();
+  renderLegend(); renderCaseGrid(); renderCaseDetail(); renderTrainer(); recogRender();
 }
 
 /* ------------------------------ Turns ------------------------------------
@@ -4076,6 +4127,7 @@ function onStateChange(state, move) {
   sfx.click();
   if (mode === 'timer') timerOnState(prev, moves || (timer.phase === 'running' ? ['?'] : []));
   else if (mode === 'train' && train.set === 'cross') crossOnState();
+  else if (mode === 'train' && recog.on) recogRender();
   else if (mode === 'train') trainOnState(prev, moves || (train.phase === 'running' ? ['?'] : []));
   else if (mode === 'vs') vsOnState(prev, moves);
   else if (mode === 'turns') { if (rec.on) recOnMoves(prev, moves); else tuOnState(); }
@@ -4543,7 +4595,7 @@ document.querySelectorAll('#setSeg button').forEach(b => b.onclick = () => {
   if (train.phase !== 'off') trainNext();
   renderTrainTab();
 });
-$('btnTrain').onclick = () => { if (train.phase === 'off') { $('trAlg').dataset.revealed = ''; trainNext(); } else stopTraining(); };
+$('btnTrain').onclick = () => { if (recog.on) $('btnRecog').click(); if (train.phase === 'off') { $('trAlg').dataset.revealed = ''; trainNext(); } else stopTraining(); };
 $('btnSkip').onclick = () => { $('trAlg').dataset.revealed = ''; trainNext(); };
 $('trPick').onchange = e => { trainOpts.pick = e.target.value; saveTrainOpts(); };
 $('trTop').onchange = e => {
