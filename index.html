@@ -2855,6 +2855,7 @@ async function trainNext(id) {
   if (c.set !== train.set) { train.set = c.set; renderTrainTab(); }
   const conj = trConj();
   const auf = c.set === 'beg' ? '' : AUF[Math.floor(Math.random() * 4)];   // beginner cases: fixed position
+  train.auf = auf; train.offAlg = false;
   const core = normAlg(`${conj} ${invertAlg(prefAlg(c))} ${auf} ${conj}`);
   train.targetAlg = normAlg(core + ' ' + reorientFor(core));
   train.target = applyMoves(SOLVED, train.targetAlg);
@@ -2880,7 +2881,7 @@ async function trainReplan(reason) {
   if (train.again || targetAlg !== train.targetAlg) { if (train.phase === 'setup') trainReplan(); return; }
   trk.set(moves, from);
   if (train.phase !== 'setup') return;
-  if (current === train.target) train.phase = 'ready';
+  if (current === train.target) { train.phase = 'ready'; trainArmAlg(); }
   else if (current !== from && !trk.track(current)) { trainReplan('Off track.'); return; }
   renderTrainer();
 }
@@ -2898,7 +2899,7 @@ function trainOnState(prev, moves) {
   if (train.phase === 'setup') {
     if (train.busy) return;
     const ok = trk.track(current);
-    if (current === train.target) train.phase = 'ready';
+    if (current === train.target) { train.phase = 'ready'; trainArmAlg(); }
     else if (!ok) { trainReplan('Off track.'); return; }
     renderTrainer();
     return;
@@ -2915,14 +2916,30 @@ function trainOnState(prev, moves) {
   if (train.phase === 'running') {
     const t = Math.round(now - train.t0);
     for (const m of moves) train.rec.push({ m, t });
+    if (trk.active && !train.offAlg && !trk.track(current)) train.offAlg = true;   // other moves: maybe their own algorithm
     if (trainDone(current)) finishTrain(t);
     else renderTrainer();
   }
 }
 
+/** After the set-up: show the algorithm itself step by step (in the cube's frame; trk.view names it for the grip). */
+function trainArmAlg() {
+  const c = CASE_BY_ID.get(train.caseId);
+  let moves = splitAlg(normAlg(`${train.auf ? invertMove(train.auf) : ''} ${prefAlg(c)}`));
+  if (trConj()) moves = moves.map(flipMove);
+  if (moves.every(m => /^[URFDLBMES]['2]?$/.test(m))) trk.set(moves, current); else trk.clear();   // wide turns / rotations: no live steps
+}
+
 function finishTrain(t) {
   cancelAnimationFrame(train.raf);
   const c = CASE_BY_ID.get(train.caseId);
+  // Far more turns than the algorithm: solved some other way — that says nothing about knowing the case.
+  if (train.rec.length > 2 * (c.turns || 10) + 6) {
+    train.phase = 'done'; $('trTimer').textContent = fmt(t); sfx.bad();
+    renderTrainer(`${train.rec.length} turns — looks like you solved it another way, so this one doesn't count. Next time follow the algorithm steps. Next case…`);
+    setTimeout(() => { if (train.phase === 'done' && mode === 'train') trainNext(); }, 3500);
+    return;
+  }
   const gaps = train.rec.slice(1).map((r, i) => r.t - train.rec[i].t);
   const ok = judgeLook(c, train.rec.length, gaps);
   addCaseEvent(c.id, { d: Date.now(), src: 'train', ok: ok ? 1 : 0, t, n: train.rec.length });
@@ -2956,15 +2973,16 @@ function renderTrainer(note) {
   const hide = trainOpts.hide && train.phase !== 'done' && !alg.dataset.revealed;
   alg.className = 'tr-alg' + (hide ? ' hid' : '');
   alg.textContent = hide ? 'Algorithm hidden — tap to reveal' : trAlgText(prefAlg(c));
-  $('trSetup').classList.toggle('hidden', train.phase === 'running' || train.phase === 'done');
+  $('trSetup').classList.toggle('hidden', train.phase === 'done' || ((train.phase === 'ready' || train.phase === 'running') && (!trk.active || train.offAlg)));
   $('trTimer').className = 'timer' + (train.phase === 'ready' ? ' ready' : train.phase === 'running' ? ' running' : '');
   if (train.phase === 'setup') {
     if (train.busy || !trk.active) trk.renderMessage('…', 'Calculating…'); else trk.renderSteps();
-  }
+  } else if ((train.phase === 'ready' || train.phase === 'running') && trk.active && !train.offAlg) trk.renderSteps();
+  const hold = `hold ${train.set === 'beg' ? begGrip : trainOpts.top} on top, green in front`;
   const defaults = {
-    setup: `Set up the case: do these moves (hold ${train.set === 'beg' ? begGrip : trainOpts.top} on top, green in front).`,
-    ready: 'Ready! Do the algorithm — the timer starts on your first turn.',
-    running: 'Go!', done: '',
+    setup: `Step 1 of 2 — set up the case: do these moves (${hold}). They mix the cube into the case shown above.`,
+    ready: `Step 2 of 2 — now do the algorithm${trk.active ? ' step by step as shown' : ''}. The timer starts on your first turn.`,
+    running: train.offAlg ? 'Different moves than shown — fine if it\'s your own algorithm. Finish the case.' : 'Go!', done: '',
   };
   $('trNote').textContent = note || defaults[train.phase] || '';
 }
