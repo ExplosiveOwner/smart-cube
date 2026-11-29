@@ -443,3 +443,39 @@ create index if not exists feature_requests_user_idx on public.feature_requests 
 drop policy if exists "anyone can send a request" on public.feature_requests;
 create policy "anyone can send a request" on public.feature_requests for insert
   with check (char_length(message) between 5 and 2000 and (contact is null or char_length(contact) <= 120));
+
+-- ===========================================================================
+-- Solve history in your account (synced between your devices)
+-- Only you can see or change your own solves. Up to 5000 solves, 16 KB each.
+-- ===========================================================================
+create table if not exists public.solves (
+  user_id    uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  id         bigint not null check (id > 0),                       -- the solve's own id (its timestamp)
+  data       jsonb not null check (octet_length(data::text) <= 16384),
+  created_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.solves enable row level security;
+drop policy if exists "read own solves" on public.solves;
+create policy "read own solves" on public.solves for select using (auth.uid() = user_id);
+drop policy if exists "add own solves" on public.solves;
+create policy "add own solves" on public.solves for insert with check (auth.uid() = user_id);
+drop policy if exists "delete own solves" on public.solves;
+create policy "delete own solves" on public.solves for delete using (auth.uid() = user_id);
+revoke all on public.solves from anon, authenticated;
+grant select, insert, delete on public.solves to authenticated;
+
+create or replace function public.limit_solves()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  new.user_id := auth.uid();
+  new.created_at := now();
+  if new.user_id is null then raise exception 'not signed in'; end if;
+  if (select count(*) from public.solves where user_id = new.user_id) >= 5000 then
+    raise exception 'solve limit reached (5000 solves per account)';
+  end if;
+  return new;
+end $$;
+revoke all on function public.limit_solves() from public, anon, authenticated;
+drop trigger if exists solves_limit on public.solves;
+create trigger solves_limit before insert on public.solves for each row execute function public.limit_solves();

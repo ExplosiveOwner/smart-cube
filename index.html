@@ -732,6 +732,7 @@
       <h3>History</h3>
       <div class="history"><table id="history"></table></div>
       <div class="msg" id="historyMsg"></div>
+      <div class="msg" id="cloudMsg"></div>
     </div>
 
     <!-- Turns: learn the move notation by doing it on the cube -->
@@ -1064,7 +1065,8 @@
   <div class="sheet-body privacy">
     <p class="msg" style="margin-top:10px">Short version: no ads, no tracking, no selling of data. An account is optional — everything except rankings and online badges works without one.</p>
     <h3>On your own device</h3>
-    <p>Your solves, times, algorithm progress, settings and colours are saved in this browser only. They never leave your device unless you export a backup. You can delete them by clearing this site's data in your browser.</p>
+    <p>Your solves, times, algorithm progress, settings and colours are saved in this browser. Without an account they never leave your device unless you export a backup. You can delete them by clearing this site's data in your browser.</p>
+    <p>If you sign in, your solve history (times, scrambles and moves) is also stored in your account so it is the same on all your devices. Only you can see it. Deleting a solve deletes it there too, and deleting your account removes all of them.</p>
     <h3>If you create an account</h3>
     <p>Stored in our database (Supabase): your <b>e-mail address</b> and <b>password</b> (stored securely hashed — nobody can read it), your <b>username</b>, <b>avatar</b>, <b>MMR</b>, <b>wins/losses</b>, <b>best single</b>, <b>badges</b> and the results of your <b>ranked 1v1 rounds</b>.</p>
     <p>Your e-mail is only used to let you sign in. It is never shown to other players, never shared, and never used for newsletters or advertising. Your username, avatar, MMR, wins/losses and badges are public (leaderboard).</p>
@@ -2589,6 +2591,7 @@ function finishSolve(total) {
   else if (prevBestAo5 !== null && newAo5 !== null && newAo5 < prevBestAo5) setTimeout(() => celebrate(`New best average of 5: ${fmt(newAo5)} 🏆`), 300);
   else sfx.ding();
   saveSolves();
+  cloudPush(solve);
   selectedId = solve.id;
   timer.phase = 'idle';
   $('timer').textContent = fmt(total);
@@ -4508,7 +4511,9 @@ $('btnCopy').onclick = async () => {
 };
 $('btnDelete').onclick = () => {
   if (!confirm('Delete this solve?')) return;
-  solves = solves.filter(x => x.id !== selectedId);
+  const gone = selectedId;
+  solves = solves.filter(x => x.id !== gone);
+  cloudDelete(gone);
   selectedId = solves.length ? solves[solves.length - 1].id : null;
   saveSolves(); renderStats(); renderHistory(); renderDetail();
 };
@@ -5579,6 +5584,119 @@ async function acctSubmit() {
   } finally { $('acctGo').disabled = false; resetCaptcha(); }
 }
 
+/* ----------------------------- Solve history in your account -------------
+ * Solves stay in this browser as before; when you're signed in they are also kept in your account and
+ * merged between devices. `micube.cloud.v1` remembers which account this device synced with, which
+ * solves are already online (so a solve deleted on another device disappears here too) and deletions
+ * that still have to reach the server. */
+const CLOUD_KEY = 'micube.cloud.v1';
+const cloud = { busy: false, again: false };
+function cloudMeta() { try { const m = JSON.parse(localStorage.getItem(CLOUD_KEY) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
+function saveCloudMeta(m) { try { localStorage.setItem(CLOUD_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ } }
+function cloudStatus(text) {
+  $('cloudMsg').textContent = text !== undefined ? text
+    : acct.session ? '' : onlineReady() ? 'Solves are saved on this device. Sign in to keep them in your account and see them on all your devices.' : '';
+}
+/** A solve that came from the server: keep only well-formed fields (it is shown on the page). */
+function cleanSolve(x) {
+  if (!x || typeof x !== 'object') return null;
+  const id = Number(x.id), time = Number(x.time);
+  if (!Number.isSafeInteger(id) || id <= 0 || !isFinite(time) || time < 0) return null;
+  const s = { id, time, date: isNaN(Date.parse(x.date)) ? new Date(id).toISOString() : String(x.date),
+    scramble: typeof x.scramble === 'string' && /^[URFDLBMESxyzrlufdb'2 ]{0,300}$/.test(x.scramble) ? x.scramble : '',
+    moves: [], phases: [], ll: {} };
+  if (typeof x.start === 'string' && colorCountsOk(x.start)) s.start = x.start;
+  if (Array.isArray(x.moves)) for (const m of x.moves.slice(0, 2000)) {
+    if (!m || typeof m.m !== 'string' || !/^([URFDLB]['2]?|\?)$/.test(m.m) || !isFinite(m.t)) continue;
+    const c = { m: m.m, t: Number(m.t) }; if (m.m === '?' && typeof m.s === 'string' && colorCountsOk(m.s)) c.s = m.s; s.moves.push(c);
+  }
+  // the 7 steps (cross, 4 pairs, OLL, PLL) with their numbers; a solve without them can't be shown
+  const NAMES = ['Cross', 'F2L 1', 'F2L 2', 'F2L 3', 'F2L 4', 'OLL', 'PLL'];
+  if (!Array.isArray(x.phases) || x.phases.length !== 7) return null;
+  for (let k = 0; k < 7; k++) {
+    const p = x.phases[k] || {}, q = { name: NAMES[k] };
+    for (const f of ['a', 'b', 'time', 'recog', 'exec', 'turns']) { if (!isFinite(p[f])) return null; q[f] = Number(p[f]); }
+    s.phases.push(q);
+  }
+  if (typeof x.crossFace === 'string' && FACES.includes(x.crossFace) && x.crossFace.length === 1) s.crossFace = x.crossFace;
+  if (x.ll && typeof x.ll === 'object') for (const k of ['oll', 'pll']) { const v = x.ll[k]; if (v && typeof v.id === 'string' && /^[a-z0-9-]{1,12}$/.test(v.id)) s.ll[k] = { id: v.id, ...(typeof v.ok === 'boolean' ? { ok: v.ok } : {}) }; }
+  if (x.dnf === true) s.dnf = true; if (x.plus2 === true) s.plus2 = true;
+  if (typeof x.daily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.daily)) s.daily = x.daily;
+  if (isFinite(x.insp)) s.insp = Number(x.insp);
+  return s;
+}
+async function syncSolves() {
+  if (!acct.session || !onlineReady()) return;
+  if (cloud.busy) { cloud.again = true; return; }
+  cloud.busy = true; cloudStatus('☁ Syncing your solves…');
+  try {
+    const db = await sb(), uid = acct.session.user.id;
+    let meta = cloudMeta();
+    if (meta.owner && meta.owner !== uid && solves.length) {
+      if (!confirm('The solves on this device belong to a different account. Replace them with the solves of the account you just signed in to? (The other account keeps its solves online.)')) {
+        cloudStatus('Not synced: the solves on this device belong to another account.'); return;
+      }
+      solves = []; meta = {};
+    }
+    const mine = meta.owner === uid, synced = new Set(mine ? meta.synced || [] : []), deleted = new Set(mine ? meta.deleted || [] : []);
+    // deletions made while offline
+    if (deleted.size) {
+      const ids = [...deleted];
+      for (let i = 0; i < ids.length; i += 200) { const { error } = await db.from('solves').delete().in('id', ids.slice(i, i + 200)); if (error) throw error; }
+      deleted.clear();
+    }
+    const remote = new Map();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from('solves').select('id, data').order('id', { ascending: true }).range(from, from + 999);
+      if (error) throw error;
+      for (const r of data || []) { const x = cleanSolve({ ...(r.data || {}), id: r.id }); if (x) remote.set(x.id, x); }
+      if (!data || data.length < 1000) break;
+    }
+    const before = new Set(solves.map(x => x.id));
+    solves = solves.filter(x => remote.has(x.id) || !synced.has(x.id));          // deleted on another device
+    for (const [id, x] of remote) if (!before.has(id)) solves.push(x);            // new from another device
+    solves.sort((a, b) => a.id - b.id);
+    const up = solves.filter(x => !remote.has(x.id)).slice(-5000);
+    let failed = null;
+    for (let i = 0; i < up.length; i += 100) {
+      const chunk = up.slice(i, i + 100).filter(x => JSON.stringify(x).length < 16000);
+      const { error } = await db.from('solves').upsert(chunk.map(x => ({ id: x.id, data: x })), { onConflict: 'user_id,id', ignoreDuplicates: true });
+      if (error) { failed = error; break; }
+      chunk.forEach(x => remote.set(x.id, x));
+    }
+    saveCloudMeta({ owner: uid, synced: solves.filter(x => remote.has(x.id)).map(x => x.id), deleted: [] });
+    saveSolves(); renderStats(); renderHistory(); renderDetail(); if (mode === 'timer') renderCharts();
+    cloudStatus(failed ? `Some solves could not be saved in your account: ${failed.message}` : `☁ Saved in your account · ${solves.length} solve${solves.length === 1 ? '' : 's'}`);
+  } catch (e) {
+    cloudStatus('Could not sync your solves right now' + (e && e.message ? `: ${e.message}` : '') + '. They are safe on this device.');
+  } finally {
+    cloud.busy = false;
+    if (cloud.again) { cloud.again = false; syncSolves(); }
+  }
+}
+async function cloudPush(solve) {
+  if (!acct.session || !onlineReady()) return;
+  const meta = cloudMeta();
+  if (meta.owner !== acct.session.user.id) { syncSolves(); return; }
+  try {
+    const { error } = await (await sb()).from('solves').upsert([{ id: solve.id, data: solve }], { onConflict: 'user_id,id', ignoreDuplicates: true });
+    if (error) throw error;
+    const m = cloudMeta(); m.synced = [...new Set([...(m.synced || []), solve.id])]; saveCloudMeta(m);
+    cloudStatus(`☁ Saved in your account · ${solves.length} solve${solves.length === 1 ? '' : 's'}`);
+  } catch (e) { cloudStatus('This solve is saved on this device; it goes to your account next time you sign in.'); }
+}
+async function cloudDelete(id) {
+  const meta = cloudMeta();
+  if (!(meta.synced || []).includes(id)) return;                    // never went online
+  meta.deleted = [...new Set([...(meta.deleted || []), id])]; saveCloudMeta(meta);
+  if (!acct.session || meta.owner !== acct.session.user.id) return;  // deleted online at the next sign-in
+  try {
+    const { error } = await (await sb()).from('solves').delete().eq('id', id);
+    if (error) throw error;
+    const m = cloudMeta(); m.deleted = (m.deleted || []).filter(x => x !== id); m.synced = (m.synced || []).filter(x => x !== id); saveCloudMeta(m);
+  } catch (e) { /* stays in the list and is retried at the next sync */ }
+}
+
 async function acctInit() {
   if (!onlineReady()) return;
   try {
@@ -5587,6 +5705,7 @@ async function acctInit() {
       acct.session = session;
       setTimeout(async () => {
         try { await loadProfile(); } catch (e) { log('Profile: ' + e.message); }
+        if (session) syncSolves(); else cloudStatus();
         renderAcctChip(); checkBadges(); renderLeaderboards(true);
         if ($('accountDlg').open) renderAccount();
         if (mode === 'vs') { if (vs.conn && vs.conn.open && !vs.bot && !vs.watch) vsSend({ t: 'hi', role: 'player', name: vsName(), s: current, uid: session ? session.user.id : null }); vsRender(); }
