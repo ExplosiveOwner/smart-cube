@@ -377,22 +377,39 @@
   .j-level { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff;
     background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 40%, transparent); }
   .j-title { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
-  .j-detail { background: var(--panel2); border: 1px solid var(--accent); border-radius: 14px; padding: 12px 14px; margin-top: 12px; display: flex; gap: 12px; align-items: center; }
-  .j-detail .big { font-size: 36px; }
-  .j-map { position: relative; margin: 14px auto 10px; max-width: 560px; }
-  .j-map svg.path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .j-world { position: absolute; left: 0; right: 0; text-align: center; }
-  .j-world span { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; font-weight: 800; font-size: 14px; }
-  .j-node { position: absolute; width: 120px; margin-left: -60px; text-align: center; background: none; border: none; padding: 0; color: var(--text); cursor: pointer; font: inherit; }
-  .j-dot { width: 62px; height: 62px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--panel2);
+  .j-parts { margin-top: 10px; }
+  .j-parts summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  #jXpParts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 8px; }
+  #jXpParts div { display: flex; justify-content: space-between; background: var(--panel2); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .j-next { background: var(--panel2); border: 1px solid var(--accent); border-radius: 14px; padding: 12px 14px; margin-top: 12px; }
+  .j-card-row { display: flex; gap: 12px; align-items: center; }
+  .j-card-row .big { font-size: 38px; width: 52px; text-align: center; flex: none; }
+  .j-cap { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .j-xp { font-size: 12px; font-weight: 700; color: #f2a600; margin-left: 6px; white-space: nowrap; }
+  .j-map { margin: 14px auto 10px; max-width: 620px; display: grid; gap: 14px; }
+  .j-world-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 4px; }
+  .j-world-card.locked { opacity: .8; }
+  .j-world-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .j-wnum { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .j-wname { font-weight: 800; font-size: 17px; }
+  .j-wprog { font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .j-track { position: relative; margin-top: 6px; }
+  .j-track svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .j-track .seg { fill: none; stroke: var(--line); stroke-width: 6; stroke-dasharray: 2 9; stroke-linecap: round; }
+  .j-track .seg-done { fill: none; stroke: #00b894; stroke-width: 6; stroke-linecap: round; }
+  .j-node { position: absolute; width: 128px; margin-left: -64px; text-align: center; background: none; border: none; padding: 0; color: var(--text); cursor: pointer; font: inherit; }
+  .j-dot { width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 25px; background: var(--panel);
     border: 3px solid var(--line); transition: transform .15s; }
   .j-node:hover .j-dot { transform: scale(1.07); }
-  .j-node.done .j-dot { background: color-mix(in srgb, #00b894 22%, var(--panel2)); border-color: #00b894; }
-  .j-node.now .j-dot { border-color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); animation: jpulse 1.6s ease-in-out infinite; }
-  .j-node.locked .j-dot { opacity: .45; filter: grayscale(1); }
+  .j-node.done .j-dot { background: #00b894; border-color: #00b894; color: #fff; font-weight: 800; }
+  .j-node.now .j-dot { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); animation: jpulse 1.6s ease-in-out infinite; }
+  .j-node.locked .j-dot { font-size: 18px; opacity: .6; }
+  .j-node.locked .t { color: var(--muted); }
   .j-node .t { font-size: 12px; font-weight: 700; margin-top: 5px; line-height: 1.2; }
   .j-node .p { font-size: 11px; color: var(--muted); }
-  .j-node .st { font-size: 12px; color: #f2a600; letter-spacing: 1px; }
+  .j-node.now .p { color: var(--accent); font-weight: 700; }
+  .j-flag { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 9px; font-weight: 800; letter-spacing: .06em;
+    background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 7px; }
   @keyframes jpulse { 50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--accent) 8%, transparent); } }
   @media (prefers-reduced-motion: reduce) { .j-node.now .j-dot { animation: none; } }
   .xp-pop { position: fixed; right: 18px; top: 78px; z-index: 60; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-weight: 800;
@@ -798,9 +815,11 @@
           <div class="msg" id="jXpText" style="margin:4px 0 0"></div>
         </div>
       </div>
-      <div class="j-detail hidden" id="jDetail"></div>
+      <details class="j-parts"><summary>Where your XP comes from</summary><div id="jXpParts"></div>
+        <div class="msg">Timed solves: 10 XP each, more for fast ones (under 2:00, 1:00, 30 s, 20 s) and the daily challenge. Badges: 100 XP. Challenges: their reward.</div></details>
+      <div class="j-next" id="jNext"></div>
+      <div class="j-next j-detail hidden" id="jDetail"></div>
       <div class="j-map" id="jMap"></div>
-      <div class="msg" style="text-align:center">XP: 10 per cross star, 50 per finished challenge, 15 per learned algorithm, 2 per timed solve and 1 per correct turn in notation practice.</div>
     </div>
     <div id="tab-learn" class="hidden">
       <div class="seg" id="learnMethod" style="margin-bottom:10px">
@@ -2083,7 +2102,7 @@ function guideOnState(move, prev) {
     renderGuide(); return;
   }
   if (guideMethod === 'beginner') {
-    if (current === SOLVED) { if (bPlan) { celebrate('Solved! 🎉'); awardBadge('guide_solved'); } bPlan = null; guide.clear(); bWaiting = false; bHold = 0; renderGuide(); return; }
+    if (current === SOLVED) { if (bPlan) { celebrate('Solved! 🎉'); awardBadge('guide_solved'); jEvent('guideSolved'); } bPlan = null; guide.clear(); bWaiting = false; bHold = 0; renderGuide(); return; }
     if (!bPlan) { beginnerStep(); return; }          // start guiding as soon as the cube moves
     const onTrack = guide.active && guide.track(current);
     if (onTrack && guide.idx === guide.moves.length) { beginnerStep(); return; }   // step finished
@@ -2687,7 +2706,7 @@ function finishSolve(total) {
   else sfx.ding();
   saveSolves();
   cloudPush(solve);
-  xpCheck();
+  jEvent('solve', { time: effTime(solve), daily: solve.daily });
   selectedId = solve.id;
   timer.phase = 'idle';
   $('timer').textContent = fmt(total);
@@ -2884,7 +2903,6 @@ const course = { level: 0, hold: 'top', stars: {} };
 try { Object.assign(course, JSON.parse(localStorage.getItem('micube.crosscourse.v1') || '{}'), { level: 0 }); } catch (e) { /* ignore */ }
 const saveCourse = () => { try { localStorage.setItem('micube.crosscourse.v1', JSON.stringify({ hold: course.hold, stars: course.stars })); } catch (e) { /* ignore */ } };
 const courseDone = n => (course.stars[n] || 0) >= COURSE_GOAL;
-const courseOpen = n => n === 1 || courseDone(n - 1);
 // cube frame <-> how you hold it for the cross (white on the bottom = the cube turned over)
 const cView = m => course.hold === 'bottom' ? flipMove(m) : m;
 const xShowAlg = ms => (course.level ? course.hold === 'bottom' : trainOpts.top === 'yellow')
@@ -2918,7 +2936,7 @@ function courseAward(stars) {
   course.stars[n] = (course.stars[n] || 0) + stars; saveCourse();
   if (!was && courseDone(n)) setTimeout(() => celebrate(n < COURSE.length ? `Level ${n} cleared! 🎉 Level ${n + 1} unlocked` : 'Cross course complete! 🏆'), 400);
   crossRender(`+${stars} ★ · ${Math.min(course.stars[n], COURSE_GOAL)}/${COURSE_GOAL} for this level. ${courseDone(n) && n < COURSE.length ? 'Next level unlocked — or keep practising here.' : 'Press “New cross scramble” for the next exercise.'}`);
-  if (typeof journeyRender === 'function') journeyRender();
+  jEvent('crossStars', { level: n });
 }
 function courseHeadRender() {
   const on = !!course.level;
@@ -2932,6 +2950,7 @@ function courseHeadRender() {
   $('xHold').value = course.hold;
 }
 function courseStart(n) {
+  if (!courseOpen(n)) { setMode('journey'); return; }   // levels unlock one by one on the Journey
   course.level = n;
   setMode('train');
   if (train.set !== 'cross') { train.set = 'cross'; saveTrainOpts(); renderTrainTab(); }
@@ -3168,6 +3187,7 @@ function finishTrain(t) {
   const gaps = train.rec.slice(1).map((r, i) => r.t - train.rec[i].t);
   const ok = judgeLook(c, train.rec.length, gaps);
   addCaseEvent(c.id, { d: Date.now(), src: 'train', ok: ok ? 1 : 0, t, n: train.rec.length });
+  if (ok) jEvent('trainOk', { id: c.id });
   if (ok) sfx.good(); else sfx.bad();
   checkBadges(); xpCheck();
   train.phase = 'done';
@@ -3279,6 +3299,7 @@ function recogRender(moved) {
     box.innerHTML = `${r.pic || ''}<div style="min-width:0"><div class="tr-name">${r.title}</div>${algLine}${r.text}${r.extra || ''}</div>`;
   };
   const r = recogFind(set);
+  if (r.final && recog.lock) jEvent('recogSolved');                 // finished the solve after following a recognised case
   if (r.found || !recog.lock) {
     recog.lock = r.found && !r.final ? { ...r, turns: 0 } : null;
     show(r); return;
@@ -3432,6 +3453,7 @@ function tuJudge() {
     const p = tuStats.per[tu.sym] = tuStats.per[tu.sym] || { ok: 0, bad: 0 };
     if (!tu.wrong) {
       p.ok++; tuStats.correct++; tuStats.streak++; tuStats.best = Math.max(tuStats.best, tuStats.streak);
+      jEvent('turnCorrect', { streak: tuStats.streak });
       tuStats.times = tuStats.times.concat(t).slice(-50);
     }
     tuSave();
@@ -3834,7 +3856,7 @@ function vsEndRound(aborted) {
   const me = vs.myTime, op = vs.oppTime;
   let res;
   if (me == null && op == null) res = 'Nobody finished.';
-  else if (op == null || (me != null && me < op)) { vs.score[0]++; res = `You win! ${fmt(me)}` + (op != null ? ` vs ${fmt(op)}` : ''); celebrate('You win! 🏆'); }
+  else if (op == null || (me != null && me < op)) { vs.score[0]++; res = `You win! ${fmt(me)}` + (op != null ? ` vs ${fmt(op)}` : ''); celebrate('You win! 🏆'); jEvent('vsWin', { bot: !!vs.bot }); }
   else if (me == null || op < me) { vs.score[1]++; res = `${vs.oppName || 'Opponent'} wins: ${fmt(op)}` + (me != null ? ` vs ${fmt(me)}` : ''); }
   else res = `Tie! ${fmt(me)}`;
   vs.rounds.push({ me, op });
@@ -4358,6 +4380,7 @@ function onStateChange(state, move) {
   const moves = move && applyMoves(prev, move) === state ? [move] : findMoves(prev, state);
   if (!replay.active) render(current, prev, moves);
   sfx.click();
+  jEvent('move');
   if (mode === 'timer') timerOnState(prev, moves || (timer.phase === 'running' ? ['?'] : []));
   else if (mode === 'train' && train.set === 'cross') crossOnState();
   else if (mode === 'train' && recog.on) recogRender(true);
@@ -4990,113 +5013,188 @@ const sfx = {
   fanfare() { this.tone([523, 659, 784, 1047, 1319], { dur: 0.4, type: 'triangle', gap: 0.1, vol: 0.12 }); },
 };
 
-/* ----------------------------- Journey: map, challenges and XP -------------
- * Challenges are read from what you already do in the app (no separate bookkeeping), so all
- * existing progress counts. XP is derived from the same numbers. */
-const bestTime = () => { const t = solves.map(effTime).filter(x => isFinite(x) && x >= 3000); return t.length ? Math.min(...t) : Infinity; };
-const learnedCount = ids => ids.filter(id => CASE_BY_ID.has(id) && caseStatus(id) === 'learned').length;
-const seenSteps = m => Object.keys((learn.seen && learn.seen[m]) || {}).length;
+/* ----------------------------- Journey: a progression track ----------------
+ * Challenges unlock strictly one after another. Progress only counts for the challenge you are on,
+ * from events that happen after it unlocked (a solve, a correct turn, a one-look trainer case...),
+ * so nothing is "already done" and you can't skip ahead. Saved in micube.journey.v2. */
 function goTrain(set, id) { setMode('train'); train.set = set; saveTrainOpts(); if (id) selectedCase = id; renderTrainTab(); }
 function goLearn(m) { learn.method = m; learn.step = 0; setMode('learn'); }
 function goTurns() { setMode('turns'); document.querySelector('#turnsSeg [data-tp="practice"]').click(); }
-const JOURNEY = [
-  { world: 'First steps', icon: '🌱', nodes: [
-    { id: 'turns20', e: '🔤', t: 'Learn the turns', d: 'Get 20 turns right in Turns → Notation practice.', p: () => [tuStats.correct, 20], go: goTurns },
-    { id: 'streak10', e: '🔥', t: 'Turn streak', d: 'Do 10 turns in a row without a mistake in notation practice.', p: () => [tuStats.best, 10], go: goTurns },
-    { id: 'readbeg', e: '📖', t: 'Read the beginner method', d: 'Open all 8 steps of the beginner method in the Learn tab.', p: () => [seenSteps('beginner'), 8], go: () => goLearn('beginner') },
-    { id: 'guide', e: '🌼', t: 'First solve', d: 'Solve the cube with the live beginner guide in the Guide tab.', p: () => [hasBadge('guide_solved') ? 1 : 0, 1], go: () => setMode('guide') },
+function goRecog(set) { goTrain(set); if (!recog.on) $('btnRecog').click(); }
+const fishId = () => begGrip === 'white' ? 'b-fish-w' : 'b-fish';
+const solveUnder = ms => d => d.time < ms;
+// ev: the event that counts; ok(d): does this event count (true, or a key for "distinct" goals)
+const WORLDS = [
+  { name: 'Getting started', icon: '🌱', desc: 'Meet your cube and learn to read the moves.', nodes: [
+    { id: 'hello', e: '👋', t: 'Hello cube', d: 'Connect your cube (or open the virtual cube) and make 10 turns.', need: 10, ev: 'move', xp: 25, go: () => setMode('guide') },
+    { id: 'notation', e: '🔤', t: 'Read the moves', d: 'Get 20 turns right in Turns → Notation practice.', need: 20, ev: 'turnCorrect', xp: 50, go: goTurns },
+    { id: 'streak', e: '🔥', t: 'No mistakes', d: 'Do 10 turns in a row without a mistake in notation practice.', need: 1, ev: 'turnCorrect', ok: d => d.streak >= 10, xp: 75, go: goTurns },
   ] },
-  { world: 'Cross planning', icon: '✚', nodes: COURSE.map((L, i) => ({ id: 'x' + (i + 1), cross: i + 1, e: L.plan ? '🧠' : '✚', t: L.name, d: L.tip,
-    p: () => [Math.min(course.stars[i + 1] || 0, COURSE_GOAL), COURSE_GOAL], go: () => courseStart(i + 1) })) },
-  { world: 'Beginner algorithms', icon: '🐟', nodes: [
-    { id: 'fish', e: '🐟', t: 'The fish', d: 'Learn the fish algorithm in the trainer (Algorithms → Beginner).', p: () => [learnedCount([begGrip === 'white' ? 'b-fish-w' : 'b-fish']), 1], go: () => goTrain('beg', begGrip === 'white' ? 'b-fish-w' : 'b-fish') },
-    { id: 'headl', e: '🚗', t: 'Headlights', d: 'Learn the headlights algorithm in the trainer.', p: () => [learnedCount(['b-headlights']), 1], go: () => goTrain('beg', 'b-headlights') },
-    { id: 'uperm', e: '↔️', t: 'U-perm', d: 'Learn the U-perm with the middle layer.', p: () => [learnedCount(['b-uperm']), 1], go: () => goTrain('beg', 'b-uperm') },
-    { id: 'begall', e: '🎓', t: 'All beginner algorithms', d: 'Learn every beginner case in the trainer.', p: () => [learnedCount(CASES.beg.map(c => c.id)), CASES.beg.length], go: () => goTrain('beg') },
+  { name: 'The beginner method', icon: '🌼', desc: 'Solve the whole cube step by step.', nodes: [
+    { id: 'study', e: '📖', t: 'Study the method', d: 'Open all 8 steps of the beginner method in the Learn tab.', need: 8, ev: 'learnStep', distinct: true, ok: d => d.method === 'beginner' && 's' + d.step, xp: 50, go: () => goLearn('beginner') },
+    { id: 'guided1', e: '🌼', t: 'Your first solve', d: 'Solve the cube with the live beginner guide (Guide tab).', need: 1, ev: 'guideSolved', xp: 150, go: () => setMode('guide') },
+    { id: 'guided3', e: '🌻', t: 'Again and again', d: 'Solve it 3 more times with the guide — it gets easier every time.', need: 3, ev: 'guideSolved', xp: 100, go: () => setMode('guide') },
   ] },
-  { world: 'Speed', icon: '⏱️', nodes: [
-    { id: 'solve1', e: '🧊', t: 'First timed solve', d: 'Do a solve in the Timer tab.', p: () => [Math.min(solves.length, 1), 1], go: () => setMode('timer') },
-    { id: 'solve10', e: '🔟', t: '10 timed solves', d: 'Do 10 solves in the Timer tab.', p: () => [solves.length, 10], go: () => setMode('timer') },
-    { id: 'sub120', e: '🐢', t: 'Under 2 minutes', d: 'A timed solve under 2:00.', p: () => [bestTime() < 120000 ? 1 : 0, 1], go: () => setMode('timer') },
-    { id: 'sub60', e: '⏱️', t: 'Under a minute', d: 'A timed solve under 1:00.', p: () => [bestTime() < 60000 ? 1 : 0, 1], go: () => setMode('timer') },
+  { name: 'Beginner algorithms', icon: '🐟', desc: 'Learn the last-layer algorithms by heart.', nodes: [
+    { id: 'fish', e: '🐟', t: 'The fish', d: 'Do the fish case 3 times in one go in the trainer (Algorithms → Beginner).', need: 3, ev: 'trainOk', ok: d => /^b-fish/.test(d.id), xp: 75, go: () => goTrain('beg', fishId()) },
+    { id: 'headlights', e: '🚗', t: 'Headlights', d: 'Do the headlights case 3 times in one go in the trainer.', need: 3, ev: 'trainOk', ok: d => d.id === 'b-headlights', xp: 75, go: () => goTrain('beg', 'b-headlights') },
+    { id: 'uperm', e: '↔️', t: 'The U-perm', d: 'Do a U-perm (either way) 3 times in one go in the trainer.', need: 3, ev: 'trainOk', ok: d => /^b-uperm/.test(d.id), xp: 75, go: () => goTrain('beg', 'b-uperm') },
+    { id: 'recog', e: '🔍', t: 'Spot the pattern', d: 'Use Recognise mode (Algorithms → Beginner): scramble, solve, and finish the last layer with the algorithms it shows.', need: 1, ev: 'recogSolved', xp: 100, go: () => goRecog('beg') },
   ] },
-  { world: 'Speedcubing (CFOP)', icon: '🚀', nodes: [
-    { id: 'readcfop', e: '📘', t: 'Read CFOP', d: 'Open all 6 CFOP steps in the Learn tab.', p: () => [seenSteps('cfop'), 6], go: () => goLearn('cfop') },
-    { id: 'oll2', e: '🟨', t: '2-look OLL', d: 'Learn the 9 algorithms of 2-look OLL (OLL 21–27, 44, 45).', p: () => [learnedCount(['oll-21', 'oll-22', 'oll-23', 'oll-24', 'oll-25', 'oll-26', 'oll-27', 'oll-44', 'oll-45']), 9], go: () => goTrain('oll') },
-    { id: 'pll2', e: '🔄', t: '2-look PLL', d: 'Learn the 6 algorithms of 2-look PLL (an A-perm, Y, Ua, Ub, H, Z).', p: () => [Math.min(learnedCount(['aa', 'ab']), 1) + learnedCount(['y', 'ua', 'ub', 'h', 'z']), 6], go: () => goTrain('pll') },
-    { id: 'sub30', e: '⚡', t: 'Under 30 seconds', d: 'A timed solve under 30 s.', p: () => [bestTime() < 30000 ? 1 : 0, 1], go: () => setMode('timer') },
+  { name: 'First timed solves', icon: '⏱️', desc: 'Put a clock on it.', nodes: [
+    { id: 'timed1', e: '⏱️', t: 'On the clock', d: 'Do a timed solve in the Timer tab.', need: 1, ev: 'solve', xp: 50, go: () => setMode('timer') },
+    { id: 'timed5', e: '🖐️', t: 'Warming up', d: 'Do 5 timed solves.', need: 5, ev: 'solve', xp: 75, go: () => setMode('timer') },
+    { id: 'sub120', e: '🐢', t: 'Under 2 minutes', d: 'A timed solve under 2:00.', need: 1, ev: 'solve', ok: solveUnder(120000), xp: 100, go: () => setMode('timer') },
+    { id: 'daily', e: '📅', t: 'Daily challenge', d: 'Solve today\'s daily challenge scramble (Timer → Daily challenge).', need: 1, ev: 'solve', ok: d => !!d.daily, xp: 75, go: () => setMode('timer') },
   ] },
-  { world: 'Master', icon: '🏆', nodes: [
-    { id: 'roux', e: '🧱', t: 'Discover Roux', d: 'Open all 7 Roux steps in the Learn tab.', p: () => [seenSteps('roux'), 7], go: () => goLearn('roux') },
-    { id: 'solve100', e: '💯', t: '100 solves', d: 'Do 100 timed solves.', p: () => [solves.length, 100], go: () => setMode('timer') },
-    { id: 'sub20', e: '🚀', t: 'Under 20 seconds', d: 'A timed solve under 20 s.', p: () => [bestTime() < 20000 ? 1 : 0, 1], go: () => setMode('timer') },
+  { name: 'Cross planning', icon: '✚', desc: 'Plan the white cross before you turn — the first step to real speed.', nodes: COURSE.map((L, i) => ({
+    id: 'x' + (i + 1), cross: i + 1, e: L.plan ? '🧠' : '✚', t: L.name, d: L.tip, need: COURSE_GOAL, xp: 50 + 15 * i, go: () => courseStart(i + 1) })) },
+  { name: 'Getting faster', icon: '🏃', desc: 'Faster solves and your first races.', nodes: [
+    { id: 'sub90', e: '🏃', t: 'Under 90 seconds', d: 'A timed solve under 1:30.', need: 1, ev: 'solve', ok: solveUnder(90000), xp: 100, go: () => setMode('timer') },
+    { id: 'bot', e: '🤖', t: 'Beat the bot', d: 'Win a round against the bot (1v1 → Practise alone).', need: 1, ev: 'vsWin', ok: d => d.bot, xp: 100, go: () => setMode('vs') },
+    { id: 'timed25', e: '📈', t: '25 solves', d: 'Do 25 more timed solves.', need: 25, ev: 'solve', xp: 150, go: () => setMode('timer') },
+    { id: 'sub60', e: '⏱️', t: 'Under a minute', d: 'A timed solve under 1:00.', need: 1, ev: 'solve', ok: solveUnder(60000), xp: 200, go: () => setMode('timer') },
+  ] },
+  { name: 'Speedcubing (CFOP)', icon: '🚀', desc: 'The method most speedcubers use.', nodes: [
+    { id: 'cfopread', e: '📘', t: 'Study CFOP', d: 'Open all 6 CFOP steps in the Learn tab.', need: 6, ev: 'learnStep', distinct: true, ok: d => d.method === 'cfop' && 's' + d.step, xp: 75, go: () => goLearn('cfop') },
+    { id: 'oll2a', e: '🟨', t: 'OLL: yellow cross', d: 'In the OLL trainer, do OLL 44 and OLL 45 in one go (each at least once).', need: 2, ev: 'trainOk', distinct: true, ok: d => ['oll-44', 'oll-45'].includes(d.id) && d.id, xp: 100, go: () => goTrain('oll', 'oll-45') },
+    { id: 'oll2b', e: '🌟', t: 'OLL: yellow corners', d: 'Do all 7 corner cases (OLL 21–27) in one go at least once.', need: 7, ev: 'trainOk', distinct: true, ok: d => /^oll-2[1-7]$/.test(d.id) && d.id, xp: 150, go: () => goTrain('oll', 'oll-27') },
+    { id: 'pll2', e: '🔄', t: '2-look PLL', d: 'Do the 2-look PLL cases in one go: an A-perm, Y, Ua, Ub, H and Z.', need: 6, ev: 'trainOk', distinct: true, ok: d => (['aa', 'ab'].includes(d.id) ? 'a' : ['y', 'ua', 'ub', 'h', 'z'].includes(d.id) && d.id), xp: 150, go: () => goTrain('pll', 'ua') },
+    { id: 'recogcfop', e: '🔍', t: 'Recognise OLL & PLL', d: 'Finish 3 solves in Recognise mode (Algorithms → OLL or PLL).', need: 3, ev: 'recogSolved', xp: 100, go: () => goRecog('oll') },
+    { id: 'sub45', e: '⚡', t: 'Under 45 seconds', d: 'A timed solve under 45 s.', need: 1, ev: 'solve', ok: solveUnder(45000), xp: 250, go: () => setMode('timer') },
+  ] },
+  { name: 'Master', icon: '🏆', desc: 'For the long run.', nodes: [
+    { id: 'roux', e: '🧱', t: 'Discover Roux', d: 'Open all 7 Roux steps in the Learn tab.', need: 7, ev: 'learnStep', distinct: true, ok: d => d.method === 'roux' && 's' + d.step, xp: 100, go: () => goLearn('roux') },
+    { id: 'timed100', e: '💯', t: '100 solves', d: 'Do 100 more timed solves.', need: 100, ev: 'solve', xp: 300, go: () => setMode('timer') },
+    { id: 'sub30', e: '🚀', t: 'Under 30 seconds', d: 'A timed solve under 30 s.', need: 1, ev: 'solve', ok: solveUnder(30000), xp: 400, go: () => setMode('timer') },
+    { id: 'sub20', e: '👑', t: 'Under 20 seconds', d: 'A timed solve under 20 s.', need: 1, ev: 'solve', ok: solveUnder(20000), xp: 600, go: () => setMode('timer') },
   ] },
 ];
-const nodeDone = n => { const [a, b] = n.p(); return a >= b; };
-function xpTotal() {
-  const nodes = JOURNEY.flatMap(w => w.nodes);
-  const stars = Object.values(course.stars || {}).reduce((a, b) => a + b, 0);
-  const learned = Object.values(CASES).flat().filter(c => caseStatus(c.id) === 'learned').length;
-  return stars * 10 + nodes.filter(nodeDone).length * 50 + learned * 15 + solves.length * 2 + (tuStats.correct || 0);
+const JNODES = WORLDS.flatMap((w, wi) => w.nodes.map(n => Object.assign(n, { world: wi })));
+const J = { idx: 0, prog: {}, done: {} };
+try { Object.assign(J, JSON.parse(localStorage.getItem('micube.journey.v2') || '{}')); } catch (e) { /* ignore */ }
+const saveJ = () => { try { localStorage.setItem('micube.journey.v2', JSON.stringify(J)); } catch (e) { /* ignore */ } };
+const nodeIndex = id => JNODES.findIndex(n => n.id === id);
+const nodeUnlocked = n => JNODES.indexOf(n) <= J.idx;
+const nodeIsDone = n => !!J.done[n.id];
+function nodeProgress(n) {
+  if (n.cross) return Math.min(course.stars[n.cross] || 0, COURSE_GOAL);
+  const p = J.prog[n.id]; return p ? (n.distinct ? p.keys.length : p.n) : 0;
 }
-/** Player level from XP: level n → n+1 needs 100 + 50·(n−1) XP. */
+/** Something happened in the app: count it for the challenge you're on. */
+const XP_EVENTS = new Set(['solve', 'trainOk', 'turnCorrect', 'learnStep', 'crossStars', 'guideSolved', 'recogSolved', 'vsWin']);
+function jEvent(type, d = {}) {
+  const n = JNODES[J.idx];
+  if (!(n && n.ev === type) && !XP_EVENTS.has(type)) return;
+  if (n && !n.cross && n.ev === type) {
+    const k = n.ok ? n.ok(d) : true;
+    if (k) {
+      const p = J.prog[n.id] || (J.prog[n.id] = { n: 0, keys: [] });
+      if (n.distinct) { if (!p.keys.includes(k)) p.keys.push(k); } else p.n++;
+      saveJ();
+    }
+  }
+  jCheck();
+  clearTimeout(jEvent.t); jEvent.t = setTimeout(() => { xpCheck(); if (mode === 'journey') journeyRender(); }, 250);
+}
+/** Complete the current challenge (and only that one) when its goal is reached. */
+function jCheck() {
+  const n = JNODES[J.idx];
+  if (!n || nodeProgress(n) < n.need) return;
+  J.done[n.id] = new Date().toISOString(); J.idx++; saveJ();
+  const next = JNODES[J.idx], newWorld = next && next.world !== n.world;
+  setTimeout(() => celebrate(next ? (newWorld ? `World ${next.world + 1} unlocked: ${WORLDS[next.world].name}! ${WORLDS[next.world].icon}` : `${n.e} ${n.t} done! Next: ${next.t}`) : 'Journey complete! 🏆'), 300);
+}
+const courseOpen = lvl => { const i = nodeIndex('x' + lvl); return i >= 0 && i <= J.idx; };
+
+/* XP: from everything you do. Level n → n+1 needs 100 + 50·(n−1) XP. */
+function xpParts() {
+  const solveXp = solves.reduce((a, x) => { const t = effTime(x); if (!isFinite(t)) return a + 5;
+    return a + 10 + (t < 120000 ? 5 : 0) + (t < 60000 ? 5 : 0) + (t < 30000 ? 10 : 0) + (t < 20000 ? 10 : 0) + (x.daily ? 15 : 0); }, 0);
+  const oneLook = Object.values(prog || {}).reduce((a, p) => a + ((p && p.ev) || []).filter(e => e.src === 'train' && e.ok).length, 0);
+  const learned = Object.values(CASES).flat().filter(c => caseStatus(c.id) === 'learned').length;
+  const steps = ['beginner', 'cfop', 'roux'].reduce((a, m) => a + Object.keys((learn.seen && learn.seen[m]) || {}).length, 0);
+  const stars = Object.values(course.stars || {}).reduce((a, b) => a + b, 0);
+  return [
+    ['Challenges', JNODES.filter(nodeIsDone).reduce((a, n) => a + n.xp, 0)],
+    ['Badges', BADGES.filter(b => hasBadge(b.id)).length * 100],
+    ['Timed solves', solveXp],
+    ['Learned algorithms', learned * 20],
+    ['One-look trainer cases', oneLook * 2],
+    ['Cross stars', stars * 10],
+    ['Correct turns', tuStats.correct || 0],
+    ['Learn steps read', steps * 5],
+  ];
+}
+const xpTotal = () => xpParts().reduce((a, [, v]) => a + v, 0);
 function xpLevel(xp) { let lvl = 1, need = 100; while (xp >= need) { xp -= need; lvl++; need = 100 + 50 * (lvl - 1); } return { lvl, into: xp, need }; }
 let xpShown = null;
 function xpCheck() {
   try {
     const xp = xpTotal();
-    if (xpShown === null) { xpShown = Number(localStorage.getItem('micube.xp.v1')) || xp; }
+    if (xpShown === null) xpShown = Number(localStorage.getItem('micube.xp.v1')) || xp;
     if (xp > xpShown) {
       const before = xpLevel(xpShown).lvl, after = xpLevel(xp).lvl, el = $('xpPop');
       el.textContent = `+${xp - xpShown} XP`; el.classList.add('show'); clearTimeout(xpCheck.t); xpCheck.t = setTimeout(() => el.classList.remove('show'), 1800);
-      if (after > before) setTimeout(() => celebrate(`Level up! You're level ${after} 🎉`), 700);
+      if (after > before) setTimeout(() => celebrate(`Level up! You're level ${after} 🎉`), 900);
     }
     xpShown = xp; localStorage.setItem('micube.xp.v1', String(xp));
-  } catch (e) { /* stats not ready yet */ }
+  } catch (e) { /* not ready yet */ }
 }
+
 let jSel = null;
 function journeyRender() {
+  if (mode !== 'journey') { xpCheck(); return; }
   xpCheck();
-  if (mode !== 'journey') return;
-  const xp = xpTotal(), L = xpLevel(xp), all = JOURNEY.flatMap(w => w.nodes);
-  $('jLevel').textContent = L.lvl;
-  $('jTitle').textContent = `Level ${L.lvl}`;
+  const xp = xpTotal(), L = xpLevel(xp), doneN = JNODES.filter(nodeIsDone).length;
+  $('jLevel').textContent = L.lvl; $('jTitle').textContent = `Level ${L.lvl}`;
   $('jXpBar').style.width = `${(L.into / L.need) * 100}%`;
-  const stars = Object.values(course.stars || {}).reduce((a, b) => a + b, 0);
-  $('jXpText').textContent = `${L.into} / ${L.need} XP to level ${L.lvl + 1} · ${xp} XP in total · ${all.filter(nodeDone).length}/${all.length} challenges · ★ ${stars}`;
-  // winding path: nodes zig-zag down the page, a banner starts every world
-  const W = $('jMap').clientWidth || 360, X = [50, 76, 50, 24], rows = [];
-  let y = 10, k = 0, html = '';
-  const nowNode = all.find(n => !nodeDone(n) && (!n.cross || courseOpen(n.cross)));
-  for (const w of JOURNEY) {
-    html += `<div class="j-world" style="top:${y}px"><span>${w.icon} ${w.world}</span></div>`; y += 56;
-    for (const n of w.nodes) {
-      const x = X[k++ % 4], [a, b] = n.p(), done = a >= b, locked = n.cross && !courseOpen(n.cross);
-      const cls = done ? 'done' : n === nowNode ? 'now' : locked ? 'locked' : '';
-      const extra = n.cross ? `<div class="st">${'★'.repeat(Math.round((Math.min(a, b) / b) * 3))}<span style="opacity:.3">${'★'.repeat(3 - Math.round((Math.min(a, b) / b) * 3))}</span></div>`
-        : `<div class="p">${done ? 'done ✓' : b > 1 ? `${Math.min(a, b)} / ${b}` : 'to do'}</div>`;
-      html += `<button class="j-node ${cls}" data-n="${n.id}" style="left:${x}%;top:${y}px"><div class="j-dot">${locked ? '🔒' : done && !n.cross ? '✓' : n.e}</div><div class="t">${n.t}</div>${extra}</button>`;
-      rows.push([x, y + 31]); y += 118;
+  $('jXpText').textContent = `${L.into} / ${L.need} XP to level ${L.lvl + 1} · ${xp} XP in total · ${doneN}/${JNODES.length} challenges`;
+  $('jXpParts').innerHTML = xpParts().map(([k, v]) => `<div><span>${k}</span><b>${v} XP</b></div>`).join('');
+  // the challenge you're on
+  const cur = JNODES[J.idx];
+  $('jNext').innerHTML = cur ? jCard(cur, true) : '<div class="j-title" style="margin:0">🏆 Journey complete!</div><div class="msg">You finished every challenge. Keep collecting XP — and badges.</div>';
+  // the map: one block per world, nodes zig-zag along a path
+  const X = [50, 78, 50, 22];
+  $('jMap').innerHTML = WORLDS.map((w, wi) => {
+    const nodes = w.nodes, first = JNODES.indexOf(nodes[0]), worldOpen = first <= J.idx, wDone = nodes.filter(nodeIsDone).length;
+    const H = nodes.length * 112 + 20, pts = nodes.map((n, i) => [X[(first + i) % 4], 20 + i * 112 + 34]);
+    let seg = '';
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], done = nodeIsDone(nodes[i - 1]);
+      seg += `<path d="M${x0} ${y0} C${x0} ${(y0 + y1) / 2} ${x1} ${(y0 + y1) / 2} ${x1} ${y1}" class="${done ? 'seg-done' : 'seg'}" vector-effect="non-scaling-stroke"/>`;
     }
-  }
-  let d = '';
-  rows.forEach(([x, yy], i) => { const px = x / 100 * W; if (!i) d = `M${px} ${yy}`; else { const [x0, y0] = rows[i - 1], p0 = x0 / 100 * W; d += ` C${p0} ${(y0 + yy) / 2} ${px} ${(y0 + yy) / 2} ${px} ${yy}`; } });
-  $('jMap').style.height = `${y}px`;
-  $('jMap').innerHTML = `<svg class="path" viewBox="0 0 ${W} ${y}" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>
-    <path d="${d}" fill="none" stroke="color-mix(in srgb, var(--accent) 45%, transparent)" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/></svg>` + html;
+    const items = nodes.map((n, i) => {
+      const gi = first + i, done = nodeIsDone(n), now = gi === J.idx, locked = gi > J.idx, prog = nodeProgress(n);
+      const sub = done ? (n.cross ? '★★★' : 'done ✓') : now ? `${Math.min(prog, n.need)} / ${n.need}` : `+${n.xp} XP`;
+      return `<button class="j-node ${done ? 'done' : now ? 'now' : locked ? 'locked' : ''}" data-n="${n.id}" style="left:${pts[i][0]}%;top:${pts[i][1] - 34}px">
+        ${now ? '<div class="j-flag">YOU ARE HERE</div>' : ''}<div class="j-dot">${done ? '✓' : locked ? '🔒' : n.e}</div><div class="t">${n.t}</div><div class="p">${sub}</div></button>`;
+    }).join('');
+    return `<div class="j-world-card${worldOpen ? '' : ' locked'}">
+      <div class="j-world-head"><div><div class="j-wnum">World ${wi + 1}</div><div class="j-wname">${w.icon} ${w.name}</div><div class="msg" style="margin:2px 0 0">${w.desc}</div></div>
+        <div class="j-wprog">${worldOpen ? `${wDone}/${nodes.length}` : '🔒'}</div></div>
+      <div class="j-track" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${seg}</svg>${items}</div></div>`;
+  }).join('');
   journeyDetail();
 }
-function journeyDetail() {
-  const n = jSel && JOURNEY.flatMap(w => w.nodes).find(x => x.id === jSel), box = $('jDetail');
-  box.classList.toggle('hidden', !n); if (!n) return;
-  const [a, b] = n.p(), locked = n.cross && !courseOpen(n.cross);
-  box.innerHTML = `<div class="big">${n.e}</div><div style="flex:1;min-width:0"><div class="j-title" style="margin:0">${n.cross ? `Level ${n.cross} · ` : ''}${n.t}</div>
-    <div class="msg" style="margin:2px 0 0">${n.d}</div><div class="msg" style="margin:4px 0 0">${a >= b ? 'Done ✓' : `Progress: ${Math.min(a, b)} / ${b}${n.cross ? ' stars' : ''}`}</div></div>
-    <button class="primary" id="jGo" ${locked ? 'disabled' : ''}>${locked ? '🔒 Clear the level before' : n.cross ? (a >= b ? 'Practise again' : 'Play') : 'Go'}</button>`;
+function jCard(n, isNext) {
+  const prog = Math.min(nodeProgress(n), n.need), locked = !nodeUnlocked(n), done = nodeIsDone(n);
+  return `<div class="j-card-row"><div class="big">${locked ? '🔒' : n.e}</div><div style="flex:1;min-width:0">
+      <div class="j-cap">${isNext ? 'Your next challenge' : `World ${n.world + 1} · ${WORLDS[n.world].name}`}</div>
+      <div class="j-title" style="margin:0">${n.cross ? `Level ${n.cross} · ` : ''}${n.t} <span class="j-xp">+${n.xp} XP</span></div>
+      <div class="msg" style="margin:2px 0 6px">${n.d}</div>
+      ${locked ? `<div class="msg" style="margin:0">🔒 Finish “${JNODES[J.idx].t}” first — challenges unlock one by one.</div>`
+        : done ? '<div class="msg" style="margin:0">Done ✓</div>'
+        : `<div class="bar"><div style="width:${(prog / n.need) * 100}%"></div></div><div class="msg" style="margin:4px 0 0">${prog} / ${n.need}${n.cross ? ' stars' : ''}</div>`}
+    </div>${locked ? '' : `<button class="primary" data-go="${n.id}">${done ? (n.cross ? 'Practise' : 'Open') : n.cross ? 'Play' : 'Go'}</button>`}</div>`;
 }
-$('jMap').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; jSel = b.dataset.n; journeyDetail(); $('jDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
-$('jDetail').addEventListener('click', e => { if (e.target.id !== 'jGo') return; const n = JOURNEY.flatMap(w => w.nodes).find(x => x.id === jSel); if (n) n.go(); });
-window.addEventListener('resize', () => { if (mode === 'journey') { clearTimeout(journeyRender.t); journeyRender.t = setTimeout(journeyRender, 150); } });
+function journeyDetail() {
+  const n = jSel && JNODES.find(x => x.id === jSel), box = $('jDetail');
+  box.classList.toggle('hidden', !n || n === JNODES[J.idx]);
+  if (n && n !== JNODES[J.idx]) box.innerHTML = jCard(n, false);
+}
+for (const id of ['jNext', 'jDetail']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; const n = JNODES.find(x => x.id === b.dataset.go); if (n && nodeUnlocked(n)) n.go(); });
+$('jMap').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; jSel = b.dataset.n; journeyDetail(); if (jSel === (JNODES[J.idx] || {}).id) $('jNext').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); else $('jDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
 
 function toast(text, ms = 2600) {
   const el = $('toast');
@@ -5702,6 +5800,7 @@ function renderLearn() {
   learn.step = Math.max(0, Math.min(learn.step, data.steps.length - 1));
   const st = data.steps[learn.step];
   (learn.seen[method] = learn.seen[method] || {})[learn.step] = 1; saveLearn();
+  jEvent('learnStep', { method, step: learn.step });
   document.querySelectorAll('#learnMethod button').forEach(b => b.classList.toggle('active', b.dataset.lm === method));
   $('learnIntro').textContent = data.intro;
   $('learnGripWrap').classList.toggle('hidden', method !== 'beginner');
