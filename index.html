@@ -716,6 +716,7 @@
     </details>
     <details style="margin-top:8px">
       <summary>Bluetooth log</summary>
+      <div class="row" style="margin:6px 0"><button id="logCopy">📋 Copy log</button></div>
       <div class="log" id="log"></div>
     </details>
     </div>
@@ -1879,7 +1880,7 @@ const $ = id => document.getElementById(id);
 const logEl = $('log');
 function log(msg) {
   const t = new Date().toLocaleTimeString();
-  logEl.textContent = `${t}  ${msg}\n` + logEl.textContent.slice(0, 6000);
+  logEl.textContent = `${t}  ${msg}\n` + logEl.textContent.slice(0, 30000);
 }
 function setStatus(text, kind) {
   $('statusText').textContent = text;
@@ -4552,7 +4553,7 @@ async function connect(showAll) {
     // so "Show all devices" lists every nearby BLE device as a fallback.
     device = await navigator.bluetooth.requestDevice(showAll ? {
       acceptAllDevices: true,
-      optionalServices: [SVC_DATA, SVC_CTRL, QIYI_SVC],
+      optionalServices: [SVC_DATA, SVC_CTRL, QIYI_SVC, 0x180a, 0x180f],
       optionalManufacturerData: [QIYI_CIC],
     } : {
       filters: [
@@ -4568,7 +4569,7 @@ async function connect(showAll) {
         { manufacturerData: [{ companyIdentifier: 0x038f }] },
         { services: [0xfe95] },
       ],
-      optionalServices: [SVC_DATA, SVC_CTRL, QIYI_SVC],
+      optionalServices: [SVC_DATA, SVC_CTRL, QIYI_SVC, 0x180a, 0x180f],
       optionalManufacturerData: [QIYI_CIC],
     });
     log('Selected ' + (device.name || device.id));
@@ -4608,6 +4609,7 @@ async function setupDevice(dev) {
       }
       stateChar = await setupQiYi(dev, qsvc);
       log('QiYi cube connected (' + dev._qiyiMac + ')');
+      qiyiExplore(server, qsvc).catch(e => log('Explore: ' + e.message));
       setStatus('Connected: ' + (dev.name || 'QiYi cube'), 'on');
       $('btnConnect').disabled = true; $('btnConnectAll').disabled = true; $('btnDisconnect').disabled = false;
       try { localStorage.setItem(LAST_DEVICE_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch (e) { /* ignore */ }
@@ -4801,12 +4803,12 @@ function qiyiPacket(dv) {
   const enc = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
   const msg = [];
   for (let i = 0; i + 16 <= enc.length; i += 16) msg.push(...qiyi.cipher.decrypt(enc.slice(i, i + 16)));
-  if (msg[0] !== 0xfe) return;                              // other packets (e.g. gyro) are ignored
+  if (msg[0] !== 0xfe) { qiyiExtra('other packet', msg); return; }   // logged for exploring (e.g. a gyroscope)
   const m = msg.slice(0, msg[1]);
   const hex = m.map(b => b.toString(16).padStart(2, '0')).join('');
   if (m.length < 3 || crc16modbus(m) !== 0) { log('QiYi CRC error ' + hex); return; }
   const op = m[2];
-  if (op !== 2 && op !== 3) { log('QiYi message ' + op + ' ' + hex); return; }
+  if (op !== 2 && op !== 3) { qiyiExtra('message type ' + op, m); return; }
   qiyiSend(m.slice(2, 7));                                  // acknowledge: opcode + timestamp
   qiyi.hello = true;                                        // any state message means the cube is talking to us
   if (m[35] != null && m[35] <= 100) $('battery').textContent = ' · 🔋 ' + m[35] + '%';
@@ -4821,6 +4823,29 @@ function qiyiPacket(dv) {
     facelets = applyMoves(current, move);
   }
   reportCubeState(facelets, move, hex);
+}
+
+/* Exploring what else the cube sends (e.g. gyroscope data): unknown messages and extra channels go to the
+ * Bluetooth log, a limited number so it doesn't flood. */
+const qiyiSeen = {};
+function qiyiExtra(kind, bytes) {
+  const n = (qiyiSeen[kind] = (qiyiSeen[kind] || 0) + 1);
+  if (n <= 15 || n % 100 === 0) log(`QiYi ${kind} #${n} (${bytes.length} bytes): ${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(' ')}`);
+}
+$('logCopy').onclick = async () => { try { await navigator.clipboard.writeText(logEl.textContent); toast('Log copied ✓'); } catch (e) { prompt('Copy the log:', logEl.textContent.slice(0, 5000)); } };
+async function qiyiExplore(server, mainSvc) {
+  const services = await server.getPrimaryServices();
+  for (const svc of services) {
+    let chars = [];
+    try { chars = await svc.getCharacteristics(); } catch (e) { /* not allowed */ }
+    log(`Service ${svc.uuid}: ${chars.map(c => `${c.uuid.slice(4, 8)} [${['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => c.properties[k]).join(',')}]`).join(' · ') || 'no characteristics'}`);
+    for (const c of chars) {
+      if (c.uuid === QIYI_CHR || !(c.properties.notify || c.properties.indicate)) continue;
+      c.addEventListener('characteristicvaluechanged', e => qiyiExtra('channel ' + c.uuid.slice(4, 8), new Uint8Array(e.target.value.buffer)));
+      try { await c.startNotifications(); log(`Listening on extra channel ${c.uuid.slice(4, 8)}`); } catch (e) { /* ignore */ }
+      if (c.properties.read) { try { const v = await c.readValue(); qiyiExtra('read ' + c.uuid.slice(4, 8), new Uint8Array(v.buffer)); } catch (e) { /* ignore */ } }
+    }
+  }
 }
 
 /** Talk to a QiYi cube on an open connection; asks for the MAC address if the cube doesn't answer. */
