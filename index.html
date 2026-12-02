@@ -710,6 +710,7 @@
       <div class="colors" id="colors"></div>
       <div class="row" style="margin-top:8px">
         <button id="btnColorXiaomi">Xiaomi cube</button>
+        <button id="btnColorQiyi">QiYi (fluo)</button>
         <button id="btnColorClassic">Classic (bright)</button>
       </div>
       <div class="msg">Pick a preset, or tap a swatch to fine-tune a face to your cube's sticker colour. When you connect a cube, its own colours are used. Saved on this device.</div>
@@ -6770,16 +6771,23 @@ $('rpSlider').oninput = e => { playReplay(false); showFrame(Number(e.target.valu
 // orange-red, lime green, golden yellow, brownish orange, light sky blue.
 const XIAOMI_COLORS = { U: '#f4f4f1', R: '#f95b26', F: '#c3d84a', D: '#e8b444', L: '#c8682f', B: '#93b8e0' };
 const CLASSIC_COLORS = { U: '#f4f4f4', R: '#d6262b', F: '#1fa64a', D: '#ffd500', L: '#ff7a00', B: '#1e5bd8' };
+// QiYi AI cubes: bright fluorescent stickerless colours.
+const QIYI_COLORS = { U: '#f8f8f8', R: '#ff2d55', F: '#2ee86a', D: '#fff23a', L: '#ff9a1f', B: '#1fa2ff' };
 const DEFAULT_COLORS = XIAOMI_COLORS;
 // Colours are remembered per cube: the Xiaomi cube and a QiYi cube look different.
-const CUBE_KINDS = { xiaomi: { name: 'Xiaomi cube', key: 'micube.colors.v1', def: XIAOMI_COLORS }, qiyi: { name: 'QiYi cube', key: 'micube.colors.qiyi', def: CLASSIC_COLORS } };
+const CUBE_KINDS = { xiaomi: { name: 'Xiaomi cube', key: 'micube.colors.v1', def: XIAOMI_COLORS }, qiyi: { name: 'QiYi cube', key: 'micube.colors.qiyi', def: QIYI_COLORS } };
 let cubeKind = 'xiaomi';
 try { if (CUBE_KINDS[localStorage.getItem('micube.cubekind')]) cubeKind = localStorage.getItem('micube.cubekind'); } catch (e) { /* ignore */ }
 let colors = {};
 function loadColors() {
   const k = CUBE_KINDS[cubeKind];
   colors = { ...k.def };
-  try { Object.assign(colors, JSON.parse(localStorage.getItem(k.key) || '{}')); } catch (e) { /* ignore */ }
+  try {
+    const saved = JSON.parse(localStorage.getItem(k.key) || '{}');
+    // QiYi colours that were never changed from the old classic default: use the new fluo default
+    if (cubeKind === 'qiyi' && FACES.split('').every(f => saved[f] === CLASSIC_COLORS[f])) localStorage.removeItem(k.key);
+    else Object.assign(colors, saved);
+  } catch (e) { /* ignore */ }
 }
 const saveColors = () => { try { localStorage.setItem(CUBE_KINDS[cubeKind].key, JSON.stringify(colors)); } catch (e) { /* ignore */ } };
 function applyColors() {
@@ -6806,6 +6814,7 @@ function setCubeKind(kind) {
   const preset = pal => () => { colors = { ...pal }; saveColors(); applyColors(); };
   $('btnColorXiaomi').onclick = preset(XIAOMI_COLORS);
   $('btnColorClassic').onclick = preset(CLASSIC_COLORS);
+  $('btnColorQiyi').onclick = preset(QIYI_COLORS);
   applyColors();
 })();
 
