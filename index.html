@@ -706,12 +706,13 @@
     <details style="margin-top:8px" id="colorsDetails">
       <summary>Colours</summary>
       <div id="colorsBox">
+      <div class="msg" id="colorsFor" style="margin:0 0 6px"></div>
       <div class="colors" id="colors"></div>
       <div class="row" style="margin-top:8px">
         <button id="btnColorXiaomi">Xiaomi cube</button>
         <button id="btnColorClassic">Classic (bright)</button>
       </div>
-      <div class="msg">Pick a preset, or tap a swatch to fine-tune a face to your cube's sticker colour. Saved on this device.</div>
+      <div class="msg">Pick a preset, or tap a swatch to fine-tune a face to your cube's sticker colour. When you connect a cube, its own colours are used. Saved on this device.</div>
       </div>
     </details>
     <details style="margin-top:8px">
@@ -4611,6 +4612,7 @@ async function setupDevice(dev) {
       log('QiYi cube connected (' + dev._qiyiMac + ')');
       qiyiExplore(server, qsvc).catch(e => log('Explore: ' + e.message));
       setStatus('Connected: ' + (dev.name || 'QiYi cube'), 'on');
+      setCubeKind('qiyi');
       $('btnConnect').disabled = true; $('btnConnectAll').disabled = true; $('btnDisconnect').disabled = false;
       try { localStorage.setItem(LAST_DEVICE_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch (e) { /* ignore */ }
       return;
@@ -4638,6 +4640,7 @@ async function setupDevice(dev) {
     }
 
     setStatus('Connected: ' + (device.name || 'cube'), 'on');
+    setCubeKind('xiaomi');
     $('btnConnect').disabled = true;
     $('btnConnectAll').disabled = true;
     $('btnDisconnect').disabled = false;
@@ -6715,32 +6718,41 @@ $('rpSlider').oninput = e => { playReplay(false); showFrame(Number(e.target.valu
 const XIAOMI_COLORS = { U: '#f4f4f1', R: '#f95b26', F: '#c3d84a', D: '#e8b444', L: '#c8682f', B: '#93b8e0' };
 const CLASSIC_COLORS = { U: '#f4f4f4', R: '#d6262b', F: '#1fa64a', D: '#ffd500', L: '#ff7a00', B: '#1e5bd8' };
 const DEFAULT_COLORS = XIAOMI_COLORS;
-const COLOR_KEY = 'micube.colors.v1';
-let colors = { ...DEFAULT_COLORS };
+// Colours are remembered per cube: the Xiaomi cube and a QiYi cube look different.
+const CUBE_KINDS = { xiaomi: { name: 'Xiaomi cube', key: 'micube.colors.v1', def: XIAOMI_COLORS }, qiyi: { name: 'QiYi cube', key: 'micube.colors.qiyi', def: CLASSIC_COLORS } };
+let cubeKind = 'xiaomi';
+try { if (CUBE_KINDS[localStorage.getItem('micube.cubekind')]) cubeKind = localStorage.getItem('micube.cubekind'); } catch (e) { /* ignore */ }
+let colors = {};
+function loadColors() {
+  const k = CUBE_KINDS[cubeKind];
+  colors = { ...k.def };
+  try { Object.assign(colors, JSON.parse(localStorage.getItem(k.key) || '{}')); } catch (e) { /* ignore */ }
+}
+const saveColors = () => { try { localStorage.setItem(CUBE_KINDS[cubeKind].key, JSON.stringify(colors)); } catch (e) { /* ignore */ } };
 function applyColors() {
   for (const f of FACES) document.documentElement.style.setProperty('--c' + f, colors[f]);
   for (const f of FACES) { const inp = $('col' + f); if (inp) inp.value = colors[f]; }
+  const lbl = $('colorsFor'); if (lbl) lbl.textContent = `Colours for your ${CUBE_KINDS[cubeKind].name} (each cube keeps its own colours).`;
+}
+/** A cube connected: use that cube's colours. */
+function setCubeKind(kind) {
+  if (!CUBE_KINDS[kind]) return;
+  cubeKind = kind;
+  try { localStorage.setItem('micube.cubekind', kind); } catch (e) { /* ignore */ }
+  loadColors(); applyColors();
 }
 (function setupColors() {
-  try { Object.assign(colors, JSON.parse(localStorage.getItem(COLOR_KEY) || '{}')); } catch (e) { /* ignore */ }
+  loadColors();
   const box = $('colors');
   for (const f of 'UFRDBL') {
     const l = document.createElement('label');
     l.innerHTML = `<input type="color" id="col${f}"> ${FACE_NAMES[f]}`;
     box.appendChild(l);
-    l.querySelector('input').addEventListener('input', e => {
-      colors[f] = e.target.value;
-      applyColors();
-      try { localStorage.setItem(COLOR_KEY, JSON.stringify(colors)); } catch (err) { /* ignore */ }
-    });
+    l.querySelector('input').addEventListener('input', e => { colors[f] = e.target.value; applyColors(); saveColors(); });
   }
-  const preset = (pal, store) => () => {
-    colors = { ...pal };
-    try { store ? localStorage.setItem(COLOR_KEY, JSON.stringify(colors)) : localStorage.removeItem(COLOR_KEY); } catch (e) { /* ignore */ }
-    applyColors();
-  };
-  $('btnColorXiaomi').onclick = preset(XIAOMI_COLORS, false);
-  $('btnColorClassic').onclick = preset(CLASSIC_COLORS, true);
+  const preset = pal => () => { colors = { ...pal }; saveColors(); applyColors(); };
+  $('btnColorXiaomi').onclick = preset(XIAOMI_COLORS);
+  $('btnColorClassic').onclick = preset(CLASSIC_COLORS);
   applyColors();
 })();
 
