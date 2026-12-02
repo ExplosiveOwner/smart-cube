@@ -4613,6 +4613,7 @@ async function setupDevice(dev) {
       qiyiExplore(server, qsvc).catch(e => log('Explore: ' + e.message));
       setStatus('Connected: ' + (dev.name || 'QiYi cube'), 'on');
       setCubeKind('qiyi');
+      $('btnMarkSolved').disabled = false;
       $('btnConnect').disabled = true; $('btnConnectAll').disabled = true; $('btnDisconnect').disabled = false;
       try { localStorage.setItem(LAST_DEVICE_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch (e) { /* ignore */ }
       return;
@@ -4824,6 +4825,9 @@ function qiyiPacket(dv) {
   if (!colorCountsOk(facelets)) {                           // fall back to the reported move
     if (!move) { log('QiYi state unreadable ' + hex); return; }
     facelets = applyMoves(current, move);
+  } else {
+    qiyi.raw = facelets;                                    // what the cube itself believes
+    facelets = qiyiCorrect(facelets);
   }
   reportCubeState(facelets, move, hex);
 }
@@ -4849,6 +4853,23 @@ async function qiyiExplore(server, mainSvc) {
       if (c.properties.read) { try { const v = await c.readValue(); qiyiExtra('read ' + c.uuid.slice(4, 8), new Uint8Array(v.buffer)); } catch (e) { /* ignore */ } }
     }
   }
+}
+
+/* "Mark cube as solved" for QiYi: the cube has no reset command, so we remember how far its own idea of the
+ * state is off (fix = the moves that solve what it believed while it was really solved) and correct every report. */
+const qiyiFixKey = () => 'micube.qiyifix.' + ((device && device.name) || 'qiyi');
+function qiyiCorrect(raw) {
+  let fix = null; try { fix = localStorage.getItem(qiyiFixKey()); } catch (e) { /* ignore */ }
+  if (!fix) return raw;
+  const y = new Cube(); y.move(fix); y.multiply(Cube.fromString(raw));
+  return y.asString();
+}
+async function qiyiMarkSolved() {
+  const raw = qiyi && qiyi.raw;
+  if (!raw) throw new Error('No state from the cube yet — turn it once.');
+  const fix = raw === SOLVED ? '' : (await solver.solve(raw)).trim();
+  try { if (fix) localStorage.setItem(qiyiFixKey(), fix); else localStorage.removeItem(qiyiFixKey()); } catch (e) { /* ignore */ }
+  log('QiYi: marked as solved' + (fix ? ' (correcting its state by ' + fix + ')' : ''));
 }
 
 /** Talk to a QiYi cube on an open connection; asks for the MAC address if the cube doesn't answer. */
@@ -4950,8 +4971,13 @@ document.querySelectorAll('#methodSeg button').forEach(b => b.onclick = () => {
   if (guideMethod === 'beginner' && current !== SOLVED) beginnerStep(); else renderGuide();
 });
 $('btnMarkSolved').onclick = async () => {
-  if (!ctrlWrite) return;
+  if (!ctrlWrite && !qiyi) return;
   if (!confirm('Only do this when the physical cube really is solved. Continue?')) return;
+  if (!ctrlWrite) {                                         // QiYi: correct its reports from now on
+    try { await qiyiMarkSolved(); guide.clear(); onStateChange(SOLVED, null); renderGuide(); toast('Marked as solved ✓'); }
+    catch (e) { log('Mark solved failed: ' + e.message); toast(e.message); }
+    return;
+  }
   try {
     await ctrlWrite.writeValue(new Uint8Array([0xa1]));
     log('Sent reset (0xA1)');
