@@ -353,6 +353,11 @@
   .recog-box .tr-name { font-size: 20px; }
   .recog-box .tr-alg { font-size: 17px; }
   #btnRecog.on { background: var(--accent); color: #fff; border-color: transparent; }
+  .x-levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .x-levels button { display: inline-flex; flex-direction: column; align-items: center; padding: 5px 10px; font-size: 13px; line-height: 1.2; border-radius: 10px; }
+  .x-levels button small { font-size: 10px; color: #f2a600; }
+  .x-levels button.on { background: var(--accent); color: #fff; border-color: transparent; }
+  .x-levels button.on small { color: #fff; }
   .course-head { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
   .course-lvl { font-weight: 800; font-size: 17px; }
   .course-stars { font-size: 13px; color: var(--muted); }
@@ -1075,6 +1080,7 @@
           <h3 style="margin:0">Cross trainer</h3>
           <button class="primary" id="xNew">New cross scramble</button>
         </div>
+        <div class="x-levels" id="xLevels"></div>
         <div class="course-head hidden" id="xCourse">
           <div class="row" style="justify-content:space-between;gap:8px">
             <div><div class="course-lvl" id="xLvlName"></div><div class="course-stars" id="xLvlStars"></div></div>
@@ -1086,7 +1092,7 @@
           <div class="bar" style="margin-top:6px"><div id="xLvlProg"></div></div>
           <p class="learn-tip" id="xLvlTip" style="margin:10px 0 0"></p>
         </div>
-        <div class="msg" id="xFreeIntro">Plan the white cross, then do it. The app compares your moves with the shortest possible cross. New to planning? Follow the <a href="#" id="xOpenCourse">cross planning course</a> on the Journey map.</div>
+        <div class="msg" id="xFreeIntro">Plan the white cross, then do it. The app compares your moves with the shortest possible cross. New to planning? Start with <a href="#" id="xOpenCourse">Level 1</a> of the cross planning course above.</div>
         <div class="opts">
           <label class="chk"><input type="checkbox" id="xInsp" checked> 15 s to plan (inspection)</label>
           <span>Apply the scramble with <b>white on top, green in front</b> (like every scramble). Then solve the cross holding the cube any way you like — it is detected from the cube itself.</span>
@@ -3029,7 +3035,15 @@ function courseAward(stars) {
   crossRender(`+${stars} ★ · ${Math.min(course.stars[n], COURSE_GOAL)}/${COURSE_GOAL} for this level. ${courseDone(n) && n < COURSE.length ? 'Next level unlocked — or keep practising here.' : 'Press “New cross scramble” for the next exercise.'}`);
   jEvent('crossStars', { level: n });
 }
+function courseLevelsRender() {
+  $('xLevels').innerHTML = `<button data-xl="0" class="${course.level ? '' : 'on'}">Free practice</button>` + COURSE.map((L, i) => {
+    const n = i + 1, st = Math.min(course.stars[n] || 0, COURSE_GOAL), open = courseOpen(n);
+    return `<button data-xl="${n}" class="${course.level === n ? 'on' : ''}" ${open ? '' : 'disabled'} title="${L.name}${open ? '' : ' — clear the level before first'}">
+      ${open ? '' : '🔒 '}Level ${n}<small>${st >= COURSE_GOAL ? '★★★' : `${st}/${COURSE_GOAL} ★`}</small></button>`;
+  }).join('');
+}
 function courseHeadRender() {
+  courseLevelsRender();
   const on = !!course.level;
   $('xCourse').classList.toggle('hidden', !on); $('xFreeIntro').classList.toggle('hidden', on);
   if (!on) return;
@@ -3041,7 +3055,7 @@ function courseHeadRender() {
   $('xHold').value = course.hold;
 }
 function courseStart(n) {
-  if (!courseOpen(n)) { setMode('journey'); return; }   // levels unlock one by one on the Journey
+  if (!courseOpen(n)) return;                              // clear the level before first
   course.level = n;
   setMode('train');
   if (train.set !== 'cross') { train.set = 'cross'; saveTrainOpts(); renderTrainTab(); }
@@ -5314,13 +5328,15 @@ function jEvent(type, d = {}) {
 }
 /** Complete the current challenge (and only that one) when its goal is reached. */
 function jCheck() {
-  const n = JNODES[J.idx];
+  let n = JNODES[J.idx];
+  // cross levels cleared earlier in Algorithms → Cross: finish them straight away when the Journey gets there
+  while (n && n.cross && nodeProgress(n) >= n.need && JNODES[J.idx + 1] && JNODES[J.idx + 1].cross) { J.done[n.id] = new Date().toISOString(); J.idx++; n = JNODES[J.idx]; saveJ(); }
   if (!n || nodeProgress(n) < n.need) return;
   J.done[n.id] = new Date().toISOString(); J.idx++; saveJ();
   const next = JNODES[J.idx], newWorld = next && next.world !== n.world;
   setTimeout(() => celebrate(next ? (newWorld ? `World ${next.world + 1} unlocked: ${WORLDS[next.world].name}! ${WORLDS[next.world].icon}` : `${n.e} ${n.t} done! Next: ${next.t}`) : 'Journey complete! 🏆'), 300);
 }
-const courseOpen = lvl => { const i = nodeIndex('x' + lvl); return i >= 0 && i <= J.idx; };
+const courseOpen = lvl => lvl === 1 || (course.stars[lvl - 1] || 0) >= COURSE_GOAL;   // the course has its own unlocks
 
 /* XP: from everything you do. Level n → n+1 needs 100 + 50·(n−1) XP. */
 function xpParts() {
@@ -5374,6 +5390,7 @@ $('lvlChip').onclick = () => setMode('journey');
 
 let jSel = null;
 function journeyRender() {
+  jCheck();
   if (mode !== 'journey') { xpCheck(); return; }
   xpCheck();
   const xp = xpTotal(), L = xpLevel(xp), doneN = JNODES.filter(nodeIsDone).length;
@@ -5527,7 +5544,13 @@ $('xPlanIn').addEventListener('keydown', e => { if (e.key === 'Enter') planCheck
 $('xHintBtn').onclick = () => { const h = $('xHints'); h.innerHTML = crossHints(); h.classList.toggle('hidden'); };
 $('xHold').onchange = e => { course.hold = e.target.value; saveCourse(); if (xc.phase === 'ready' && !$('xHints').classList.contains('hidden')) $('xHints').innerHTML = crossHints(); };
 $('xToMap').onclick = () => setMode('journey');
-$('xOpenCourse').onclick = e => { e.preventDefault(); setMode('journey'); };
+$('xLevels').addEventListener('click', e => {
+  const b = e.target.closest('[data-xl]'); if (!b || b.disabled) return;
+  const n = Number(b.dataset.xl);
+  if (!n) { course.level = 0; cancelAnimationFrame(xc.raf); xc.phase = 'off'; crossRender(); return; }
+  courseStart(n);
+});
+$('xOpenCourse').onclick = e => { e.preventDefault(); courseStart(1); };
 $('xNew').onclick = crossNew;
 
 // Any cube view: a press starts a rotation, never a text selection or a browser drag-and-drop.
