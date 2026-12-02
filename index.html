@@ -4808,7 +4808,7 @@ function qiyiPacket(dv) {
   const op = m[2];
   if (op !== 2 && op !== 3) { log('QiYi message ' + op + ' ' + hex); return; }
   qiyiSend(m.slice(2, 7));                                  // acknowledge: opcode + timestamp
-  if (op === 2) qiyi.hello = true;
+  qiyi.hello = true;                                        // any state message means the cube is talking to us
   if (m[35] != null && m[35] <= 100) $('battery').textContent = ' · 🔋 ' + m[35] + '%';
   let facelets = '';
   for (let i = 0; i < 54; i++) facelets += 'LRDUFB'.charAt((m[7 + (i >> 1)] >> ((i % 2) << 2)) & 0xf);
@@ -4831,10 +4831,15 @@ async function setupQiYi(dev, svc) {
   chr.addEventListener('characteristicvaluechanged', e => qiyiPacket(e.target.value));
   await chr.startNotifications();
   let mac = dev._qiyiMac;
+  await new Promise(r => setTimeout(r, 300));               // give the cube a moment after subscribing
   for (let attempt = 0; attempt < 3; attempt++) {
     qiyi.hello = false;
-    await qiyiSend(qiyiHello(mac));
-    for (let t = 0; t < 40 && !qiyi.hello; t++) await new Promise(r => setTimeout(r, 100));
+    // a sleepy cube may miss the first hello: try the same address a few times before asking
+    for (let tries = 0; tries < 3 && !qiyi.hello; tries++) {
+      if (tries) { setStatus('Waking the cube — give it a twist…', 'busy'); log('QiYi: no answer yet, sending hello again'); }
+      await qiyiSend(qiyiHello(mac));
+      for (let t = 0; t < 33 && !qiyi.hello; t++) await new Promise(r => setTimeout(r, 100));
+    }
     if (qiyi.hello) {
       rememberMac(dev, mac);
       return chr;
