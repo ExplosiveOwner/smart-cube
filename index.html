@@ -4812,8 +4812,9 @@ function qiyiPacket(dv) {
   const hex = m.map(b => b.toString(16).padStart(2, '0')).join('');
   if (m.length < 3 || crc16modbus(m) !== 0) { log('QiYi CRC error ' + hex); return; }
   const op = m[2];
-  if (op !== 2 && op !== 3) { qiyiExtra('message type ' + op, m); return; }
-  qiyiSend(m.slice(2, 7));                                  // acknowledge: opcode + timestamp
+  if (op < 2 || op > 5) { qiyiExtra('message type ' + op, m); return; }
+  if (op === 2 || op === 3) qiyiSend(m.slice(2, 7));        // acknowledge hello / state change: opcode + timestamp
+  else log(`QiYi ${op === 4 ? 'sync' : 'state'} reply ${hex}`);
   qiyi.hello = true;                                        // any state message means the cube is talking to us
   if (m[35] != null && m[35] <= 100) $('battery').textContent = ' · 🔋 ' + m[35] + '%';
   let facelets = '';
@@ -4864,12 +4865,35 @@ function qiyiCorrect(raw) {
   const y = new Cube(); y.move(fix); y.multiply(Cube.fromString(raw));
   return y.asString();
 }
+/** The cube's own memory set to solved with a Sync State message (opcode 0x04, as the QiYi app does; layout from
+ * cubedesk and qiyi_smartcube_protocol_web): 04 17 88 8b 31, the 54 facelets as 4-bit colour codes
+ * ('LRDUFB', low nibble first), 00 00. Confirmed by asking the cube for its state (opcode 0x05). */
+async function qiyiSyncSolved() {
+  const bytes = new Array(27).fill(0);
+  for (let i = 0; i < 54; i++) bytes[i >> 1] |= 'LRDUFB'.indexOf(SOLVED[i]) << ((i % 2) * 4);
+  qiyi.raw = null;
+  await qiyiSend([0x04, 0x17, 0x88, 0x8b, 0x31, ...bytes, 0x00, 0x00]);
+  await new Promise(r => setTimeout(r, 400));
+  await qiyiSend([0x05, 0x05, 0x05, 0x05, 0x05]);
+  for (let t = 0; t < 20 && qiyi.raw !== SOLVED; t++) await new Promise(r => setTimeout(r, 100));
+  return qiyi.raw === SOLVED;
+}
 async function qiyiMarkSolved() {
+  const before = qiyi && qiyi.raw;
+  let synced = false;
+  try { synced = await qiyiSyncSolved(); } catch (e) { log('QiYi sync failed: ' + e.message); }
+  if (synced) {
+    try { localStorage.removeItem(qiyiFixKey()); } catch (e) { /* ignore */ }
+    log('QiYi: the cube\'s own memory is reset to solved');
+    return 'cube';
+  }
+  if (qiyi && !qiyi.raw) qiyi.raw = before;
   const raw = qiyi && qiyi.raw;
   if (!raw) throw new Error('No state from the cube yet — turn it once.');
   const fix = raw === SOLVED ? '' : (await solver.solve(raw)).trim();
   try { if (fix) localStorage.setItem(qiyiFixKey(), fix); else localStorage.removeItem(qiyiFixKey()); } catch (e) { /* ignore */ }
   log('QiYi: marked as solved' + (fix ? ' (correcting its state by ' + fix + ')' : ''));
+  return 'app';
 }
 
 /** Talk to a QiYi cube on an open connection; asks for the MAC address if the cube doesn't answer. */
@@ -4974,7 +4998,10 @@ $('btnMarkSolved').onclick = async () => {
   if (!ctrlWrite && !qiyi) return;
   if (!confirm('Only do this when the physical cube really is solved. Continue?')) return;
   if (!ctrlWrite) {                                         // QiYi: correct its reports from now on
-    try { await qiyiMarkSolved(); guide.clear(); onStateChange(SOLVED, null); renderGuide(); toast('Marked as solved ✓'); }
+    try {
+      const how = await qiyiMarkSolved(); guide.clear(); onStateChange(SOLVED, null); renderGuide();
+      toast(how === 'cube' ? 'Cube reset to solved ✓ (in the cube itself)' : 'Marked as solved ✓ (this cube doesn\'t accept a reset, so the app corrects it)');
+    }
     catch (e) { log('Mark solved failed: ' + e.message); toast(e.message); }
     return;
   }
