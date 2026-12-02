@@ -4738,13 +4738,22 @@ function crc16modbus(data) {
 function loadScript(src) {
   return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(el); });
 }
+// Remembered per device id AND per name: some browsers (e.g. Bluefy on iPhone) give the cube a new id every
+// session, but its name (QY-QYSC-…) stays the same.
 const macKey = dev => 'micube.mac.' + (dev.id || dev.name);
+const macNameKey = dev => 'micube.macname.' + (dev.name || '');
+function rememberMac(dev, mac) {
+  try { localStorage.setItem(macKey(dev), mac); if (dev.name) localStorage.setItem(macNameKey(dev), mac); } catch (e) { /* ignore */ }
+}
+function forgetMac(dev) {
+  try { localStorage.removeItem(macKey(dev)); if (dev.name) localStorage.removeItem(macNameKey(dev)); } catch (e) { /* ignore */ }
+}
 const MAC_RE = /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i;
 
 /** The cube's MAC address: remembered, from its advertisement, from its name, or asked once. */
 async function qiyiMac(dev, ask, tried) {
   if (!ask) {
-    try { const m = localStorage.getItem(macKey(dev)); if (m) return m; } catch (e) { /* ignore */ }
+    try { const m = localStorage.getItem(macKey(dev)) || (dev.name && localStorage.getItem(macNameKey(dev))); if (m) return m; } catch (e) { /* ignore */ }
     if (dev.watchAdvertisements) {
       const mf = await new Promise(res => {
         const done = v => { clearTimeout(t); dev.removeEventListener('advertisementreceived', onAdv); try { dev.unwatchAdvertisements && dev.unwatchAdvertisements(); } catch (e) { /* ignore */ } res(v); };
@@ -4827,11 +4836,11 @@ async function setupQiYi(dev, svc) {
     await qiyiSend(qiyiHello(mac));
     for (let t = 0; t < 40 && !qiyi.hello; t++) await new Promise(r => setTimeout(r, 100));
     if (qiyi.hello) {
-      try { localStorage.setItem(macKey(dev), mac); } catch (e) { /* ignore */ }
+      rememberMac(dev, mac);
       return chr;
     }
     log('QiYi: no answer to hello with address ' + mac);
-    try { localStorage.removeItem(macKey(dev)); } catch (e) { /* ignore */ }
+    forgetMac(dev);
     mac = await qiyiMac(dev, true, mac);
   }
   throw new Error('The QiYi cube did not answer.');
