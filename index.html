@@ -3442,10 +3442,22 @@ function recogFind(set) {
     return { found: true, final: kind === 'pll', max: 30, title: kind === 'pll' ? 'Almost solved' : 'OLL skip!', text: `<div class="msg">${kind === 'pll' ? 'Just turn the last layer to finish.' : 'The yellow side is already done — on to PLL.'}</div>` };
   const c = CASE_BY_ID.get(id);
   if (recog.caseId !== id) { recog.caseId = id; recog.revealed = false; }
-  return { found: true, max: 2 * (c.turns || 12) + 8, alg: prettyAlg(prefAlg(c)),
+  // your cube as you hold it: last layer on top (the cube turned over when the cross is on the white side), green in front
+  const V = applyMoves(current, X === 'U' ? 'z2' : TO_D[X] || '');
+  const T0 = applyMoves(SOLVED, X === 'U' ? 'z2' : TO_D[X] || '');
+  const alg = prefAlg(c);
+  const llDone = t => ORIENTS.some(r => {
+    const u = r ? applyMoves(t, r) : t;
+    if (![4, 13, 22, 31, 40, 49].every(i => u[i] === T0[i])) return false;
+    return kind === 'oll' ? [0, 1, 2, 3, 5, 6, 7, 8].every(i => u[i] === T0[4]) : AUF.some(a => (a ? applyMoves(u, a) : u) === T0);
+  });
+  const pre = AUF.find(a => llDone(applyMoves(V, `${a} ${alg}`.trim())));
+  const turnText = pre === undefined ? 'Hold the last layer on top and turn it until it looks like the case, then do the algorithm.'
+    : pre ? `Turn the top <b>${pre}</b> first, then do the algorithm.` : 'It\'s already in position — do the algorithm right away.';
+  return { found: true, max: 2 * (c.turns || 12) + 8, alg: (pre ? pre + ' then ' : '') + prettyAlg(alg),
     title: `${kind.toUpperCase()}: ${caseLabel(c)} <span class="st-dot st-${caseStatus(c.id)}" style="font-size:13px;font-weight:400;color:var(--muted)">${STATUS_TEXT[caseStatus(c.id)]}</span>`,
-    text: `<div class="msg" style="margin-top:6px">Hold the last layer on top and turn it until it looks like the picture, then do the algorithm.</div>`,
-    pic: `<div class="diag big">${diagramHTML(c)}</div>` };
+    text: `<div class="msg" style="margin-top:6px">${turnText} The picture is your cube right now: last layer on top, green in front.</div>`,
+    pic: `<div class="recog-pic">${topPic(V).replace('class="diag"', 'class="diag big"')}<div class="msg" style="margin:2px 0 0;text-align:center">your cube</div></div>` };
 }
 $('recogBox').addEventListener('click', e => { if (e.target.id === 'recogAlg') { recog.revealed = true; recogRender(); } });
 $('trHide').addEventListener('change', () => recogRender());
