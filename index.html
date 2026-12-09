@@ -425,6 +425,7 @@
   .quest .primary { flex: none; padding: 6px 12px; }
   .q-map { flex: none; width: 34px; height: 32px; font-size: 16px; }
   @media (max-width: 700px) { .q-d { display: none; } .q-prog { width: 90px; } .quest { gap: 8px; padding: 8px 10px; } .quest .primary { padding: 5px 9px; font-size: 12px; } }
+  .seg-sm button { padding: 4px 10px; font-size: 12px; }
   /* Journey map */
   .j-head { display: flex; gap: 14px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
   .j-level { width: 54px; height: 54px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff;
@@ -821,7 +822,10 @@
       <div class="timer" id="timer">0.00</div>
       <div class="timer-note" id="timerNote"></div>
       <div id="detail" class="hidden">
-        <h3 id="detailTitle">Solve</h3>
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <h3 id="detailTitle" style="margin:0">Solve</h3>
+          <div class="seg seg-sm" id="anaMethod"><button data-am="auto">Auto</button><button data-am="cfop">CFOP</button><button data-am="beginner">Beginner</button></div>
+        </div>
         <div class="ana">
           <div class="ana-left">
             <div class="ana-time" id="anaTime"></div>
@@ -4361,19 +4365,76 @@ function fluencyOf(s, phaseList) {
   }
   return all > 0 ? 100 * smooth / all : 100;
 }
+/* Solve analysis for the beginner method: the 8 steps, each ending the first time the cube gets past it
+ * (same rules as the live guide). Steps you skipped (e.g. no white flower) take 0 s. */
+function begStage(cubeState, ll = begLL) {
+  const st = userView(cubeState);
+  if (st === SOLVED || cubeState === SOLVED) return 9;
+  const cc = crossCount(st);
+  if (cc < 4 && petals(st) + cc < 4) return 1;
+  if (cc < 4) return 2;
+  if (countTrue(solvedSet(st, D_CORNERS)) < 4) return 3;
+  if (countTrue(solvedSet(st, MID_EDGES)) < 4) return 4;
+  if (yCross(st) < 3) return 5;
+  if (ll === 'fish') return !topYellow(st) ? 6 : !cornersOkAUF(st) ? 7 : 8;
+  return edgesMatched(st) < 4 ? 6 : cornersPlaced(st) < 4 ? 7 : 8;
+}
+const begPhaseCache = new Map();
+function begPhases(s) {
+  const key = s.id + ':' + begLL;
+  if (begPhaseCache.has(key)) return begPhaseCache.get(key);
+  if (!s.start || !Array.isArray(s.moves)) return null;
+  const states = [s.start];
+  for (const m of s.moves) states.push(m.m === '?' && m.s ? m.s : applyMoves(states[states.length - 1], m.m === '?' ? 'U U\'' : m.m));
+  const times = [0, ...s.moves.map(m => m.t)], n = states.length - 1;
+  let maxStage = 0;
+  const reach = new Array(10).fill(-1);                    // reach[k]: first state at stage k or later
+  states.forEach((st, i) => { maxStage = Math.max(maxStage, begStage(st)); for (let k = 1; k <= maxStage; k++) if (reach[k] < 0) reach[k] = i; });
+  const names = begLL === 'fish' ? B_STAGES_FISH : B_STAGES_CLASSIC;
+  const phases = names.map((name, k) => ({ name, a: 0, b: reach[k + 2] < 0 ? n : reach[k + 2] }));   // step k+1 ends where stage k+2 starts
+  for (let k = 0; k < 8; k++) { phases[k].a = k ? phases[k - 1].b : 0; phases[k].b = Math.max(phases[k].a, phases[k].b); }
+  for (const p of phases) {
+    p.time = times[p.b] - times[p.a]; p.turns = p.b - p.a;
+    p.recog = p.b > p.a && p.a > 0 ? times[p.a + 1] - times[p.a] : 0; p.exec = p.time - p.recog;
+  }
+  begPhaseCache.set(key, phases);
+  return phases;
+}
+let anaMethod = 'auto';
+try { anaMethod = localStorage.getItem('micube.anamethod') || 'auto'; } catch (e) { /* ignore */ }
+/** Auto: beginner when the solve went through a white flower (a step-1 phase followed by the cross step). */
+function solveMethod(s) {
+  if (anaMethod !== 'auto') return anaMethod;
+  const bp = begPhases(s);
+  return bp && bp[0].turns > 0 && bp[1].turns > 0 ? 'beginner' : 'cfop';
+}
+$('anaMethod').addEventListener('click', e => {
+  const b = e.target.closest('[data-am]'); if (!b) return;
+  anaMethod = b.dataset.am; try { localStorage.setItem('micube.anamethod', anaMethod); } catch (err) { /* ignore */ }
+  renderDetail();
+});
+
 function renderDetail() {
   const s = solves.find(x => x.id === selectedId);
   $('detail').classList.toggle('hidden', !s);
   if (!s) return;
   const idx = solves.indexOf(s) + 1;
-  $('detailTitle').textContent = `Solve #${idx} · cross on ${{ U: 'white', D: 'yellow', F: 'green', B: 'blue', R: 'red', L: 'orange' }[s.crossFace] || s.crossFace}`;
+  const method = solveMethod(s), BP = method === 'beginner' ? begPhases(s) : null;
+  document.querySelectorAll('#anaMethod button').forEach(b => b.classList.toggle('active', b.dataset.am === anaMethod));
+  $('detailTitle').textContent = BP ? `Solve #${idx} · beginner method`
+    : `Solve #${idx} · cross on ${{ U: 'white', D: 'yellow', F: 'green', B: 'blue', R: 'red', L: 'orange' }[s.crossFace] || s.crossFace}`;
   const P = s.phases, total = Math.max(1, s.time);
-  const groups = [
+  const groups = (BP ? [
+    { name: 'White cross', col: 'var(--s1)', parts: BP.slice(0, 2), sub: true, subNames: [BP[0].name, BP[1].name] },
+    { name: BP[2].name, col: 'var(--s2)', parts: [BP[2]] },
+    { name: BP[3].name, col: 'var(--s3)', parts: [BP[3]] },
+    { name: 'Last layer', col: 'var(--s4)', parts: BP.slice(4), sub: true, subNames: BP.slice(4).map(p => p.name) },
+  ] : [
     { name: 'Cross', col: 'var(--s1)', parts: [P[0]] },
     { name: 'F2L', col: 'var(--s2)', parts: P.slice(1, 5), sub: true },
     { name: 'OLL', col: 'var(--s3)', parts: [P[5]], ll: 'oll' },
     { name: 'PLL', col: 'var(--s4)', parts: [P[6]], ll: 'pll' },
-  ].map(g => {
+  ]).map(g => {
     const time = g.parts.reduce((a, p) => a + p.time, 0), turns = g.parts.reduce((a, p) => a + p.turns, 0);
     return { ...g, time, turns, flu: fluencyOf(s, g.parts) };
   });
@@ -4391,7 +4452,7 @@ function renderDetail() {
     if (g.turns === 0) tag += ' <span style="color:var(--ok)">skip</span>';
     html += `<tr class="grp"><td><span class="dot" style="background:${g.col}"></span>${g.name}${tag}</td><td>${fmt(g.time)}</td><td>${pct(g.time, total)}</td><td>${g.turns}</td><td>${tps(g.turns, g.time)}</td><td>${g.flu.toFixed(1)}</td></tr>`;
     if (g.sub) g.parts.forEach((p, i) => {
-      html += `<tr class="sub"><td>F${i + 1}${p.turns === 0 ? ' <span style="color:var(--ok)">skip</span>' : ''}</td><td>${fmt(p.time)}</td><td>${pct(p.time, g.time)}</td><td>${p.turns}</td><td>${tps(p.turns, p.time)}</td><td>${fluencyOf(s, [p]).toFixed(1)}</td></tr>`;
+      html += `<tr class="sub"><td>${g.subNames ? g.subNames[i] : `F${i + 1}`}${p.turns === 0 ? ' <span style="color:var(--ok)">skip</span>' : ''}</td><td>${fmt(p.time)}</td><td>${pct(p.time, g.time)}</td><td>${p.turns}</td><td>${tps(p.turns, p.time)}</td><td>${fluencyOf(s, [p]).toFixed(1)}</td></tr>`;
     });
   }
   $('splits').innerHTML = html;
@@ -4404,7 +4465,7 @@ function renderDonut(groups, total) {
   const box = $('anaDonut'), W = 280, H = 230, cx = W / 2, cy = H / 2, R = 78, r = 46;
   const slices = [];
   for (const g of groups) {
-    if (g.sub) g.parts.forEach((p, i) => slices.push({ name: `F2L · pair ${i + 1}`, t: p.time, col: g.col }));
+    if (g.sub) g.parts.forEach((p, i) => slices.push({ name: g.subNames ? g.subNames[i] : `F2L · pair ${i + 1}`, t: p.time, col: g.col }));
     else slices.push({ name: g.name, t: g.time, col: g.col });
   }
   const sum = slices.reduce((a, x) => a + x.t, 0) || 1;
@@ -4437,7 +4498,8 @@ function renderDonut(groups, total) {
 
 function reconstruction(s) {
   const lines = [`Scramble: ${s.scramble}`];
-  for (const p of s.phases) {
+  const phases = (solveMethod(s) === 'beginner' && begPhases(s)) || s.phases;   // follows the CFOP / beginner switch
+  for (const p of phases) {
     const ms = collapseMoves(phaseMoves(s, p));
     lines.push(`${p.name}: ${ms.length ? ms.join(' ') : '(skip)'}`);
   }
